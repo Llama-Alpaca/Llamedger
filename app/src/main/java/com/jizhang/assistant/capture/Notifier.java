@@ -68,7 +68,7 @@ public final class Notifier {
                 .setContentIntent(contentIntent(c))
                 .setAutoCancel(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            b.setColor(0xFF2E7D5B);
+            b.setColor(0xFF6FA08E);
         }
         int id = ID_RECORD + (int) (System.currentTimeMillis() % 1000);
         nm.notify(id, b.build());

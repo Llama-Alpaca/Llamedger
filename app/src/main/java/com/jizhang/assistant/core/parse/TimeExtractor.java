@@ -18,6 +18,12 @@ public final class TimeExtractor {
             "(\\d{4})[年\\-/](\\d{1,2})[月\\-/](\\d{1,2})日?");
     private static final Pattern P_MD_HM = Pattern.compile(
             "(?<!\\d)(\\d{1,2})月(\\d{1,2})日\\s*(\\d{1,2})[:：](\\d{2})?(?!\\d)");
+    /**
+     * 中文时分写法：建设银行「动账提醒」用「12月11日10时52分」，
+     * 没有冒号，早期版本会退化成当天 00:00。
+     */
+    private static final Pattern P_MD_HM_CN = Pattern.compile(
+            "(?<!\\d)(\\d{1,2})月(\\d{1,2})日\\s*(\\d{1,2})[时点](\\d{1,2})?分?");
     private static final Pattern P_MD = Pattern.compile(
             "(?<!\\d)(\\d{1,2})月(\\d{1,2})日(?!\\d)");
     private static final Pattern P_DASH = Pattern.compile(
@@ -39,6 +45,10 @@ public final class TimeExtractor {
             return build(base, i(m, 1), i(m, 2), i(m, 3), 0, 0);
         }
         m = P_MD_HM.matcher(s);
+        if (m.find()) {
+            return buildInferYear(base, i(m, 1), i(m, 2), i(m, 3), i(m, 4));
+        }
+        m = P_MD_HM_CN.matcher(s);
         if (m.find()) {
             return buildInferYear(base, i(m, 1), i(m, 2), i(m, 3), i(m, 4));
         }

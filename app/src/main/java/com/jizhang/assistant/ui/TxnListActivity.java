@@ -49,6 +49,11 @@ public class TxnListActivity extends Activity {
         setContentView(R.layout.activity_txn_list);
         store = App.db();
 
+        Nav.bind(this, Nav.BILL);
+        findViewById(R.id.back).setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { finish(); }
+        });
+
         list = (ListView) findViewById(R.id.list);
         empty = (TextView) findViewById(R.id.empty);
         summary = (TextView) findViewById(R.id.summary);
@@ -113,7 +118,7 @@ public class TxnListActivity extends Activity {
     private void style(int id, boolean on) {
         TextView v = (TextView) findViewById(id);
         v.setBackgroundResource(on ? R.drawable.bg_pill_green : R.drawable.bg_pill_gray);
-        v.setTextColor(on ? 0xFF2E7D5B : 0xFF8A9099);
+        v.setTextColor(on ? 0xFF37352F : 0xFF78756F);
     }
 
     private void refresh() {

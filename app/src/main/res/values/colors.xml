@@ -1,15 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 莫兰迪配色：暖白底 + 暖灰字，语义色全部降饱和。
+     支出 = 雾玫瑰（暖）、收入 = 灰豆绿（冷）：冷暖一眼能分，但都不刺眼、不发暗。 -->
 <resources>
-    <color name="green">#FF2E7D5B</color>
-    <color name="green_dark">#FF1F5C42</color>
-    <color name="green_light">#FFE8F3EE</color>
-    <color name="red">#FFD84343</color>
-    <color name="red_light">#FFFDECEC</color>
-    <color name="orange">#FFE08A1E</color>
-    <color name="bg">#FFF5F6F8</color>
+    <!-- 中性色 -->
+    <color name="bg">#FFF7F5F2</color>
     <color name="card">#FFFFFFFF</color>
-    <color name="text">#FF1F2329</color>
-    <color name="text_sub">#FF8A9099</color>
-    <color name="line">#FFEDEFF2</color>
+    <color name="text">#FF37352F</color>
+    <color name="text_sub">#FF78756F</color>
+    <color name="text_mute">#FFA8A59E</color>
+    <color name="line">#FFE9E6E0</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- 主操作 / 导航选中 -->
+    <color name="brand">#FF4C5A56</color>
+    <color name="brand_dark">#FF3B4744</color>
+    <color name="brand_2">#FF6E7B77</color>
+    <color name="brand_light">#FFE8ECEA</color>
+    <color name="brand_mist">#FFF1F1EF</color>
+    <color name="brand_pale">#FFF7F5F2</color>
+
+    <!-- 语义色 -->
+    <color name="expense">#FFC2847A</color>
+    <color name="expense_soft">#FFF7EBE8</color>
+    <color name="income">#FF6FA08E</color>
+    <color name="income_soft">#FFE7F0EB</color>
+    <color name="danger">#FFC97B7B</color>
+    <color name="danger_light">#FFF8ECEC</color>
+    <color name="warn">#FFD4A857</color>
+    <color name="neutral">#FFA8A59E</color>
+
+    <!-- 兼容旧资源名 -->
+    <color name="green">#FF6FA08E</color>
+    <color name="green_dark">#FF588373</color>
+    <color name="green_light">#FFE7F0EB</color>
+    <color name="red">#FFC97B7B</color>
+    <color name="red_light">#FFF8ECEC</color>
+    <color name="orange">#FFC2847A</color>
 </resources>

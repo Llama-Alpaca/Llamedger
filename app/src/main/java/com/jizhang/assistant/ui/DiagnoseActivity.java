@@ -140,11 +140,11 @@ public class DiagnoseActivity extends Activity {
         TextView t1 = (TextView) row.findViewById(android.R.id.text1);
         TextView t2 = (TextView) row.findViewById(android.R.id.text2);
         t1.setText(name);
-        t1.setTextSize(15f);
-        t1.setTextColor(0xFF1F2329);
+        t1.setTextSize(13f);
+        t1.setTextColor(0xFF37352F);
         t2.setText(ok ? okText : badText);
-        t2.setTextSize(12f);
-        t2.setTextColor(ok ? 0xFF2E7D5B : 0xFFD84343);
+        t2.setTextSize(11f);
+        t2.setTextColor(ok ? 0xFF6FA08E : 0xFFC97B7B);
         if (!ok) t1.setTypeface(null, Typeface.BOLD);
         row.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
         row.setBackgroundResource(android.R.drawable.list_selector_background);
@@ -163,7 +163,7 @@ public class DiagnoseActivity extends Activity {
         statusBox.addView(row);
 
         View line = new View(this);
-        line.setBackgroundColor(0xFFEDEFF2);
+        line.setBackgroundColor(0xFFE9E6E0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 1));
         lp.leftMargin = Ui.dp(this, 14);
@@ -198,11 +198,11 @@ public class DiagnoseActivity extends Activity {
             TextView badge = (TextView) v.findViewById(R.id.srcBadge);
             if (watched) {
                 badge.setText("已识别");
-                badge.setTextColor(0xFF2E7D5B);
+                badge.setTextColor(0xFF6FA08E);
                 badge.setBackgroundResource(R.drawable.bg_pill_green);
             } else {
                 badge.setText("未识别");
-                badge.setTextColor(0xFFD84343);
+                badge.setTextColor(0xFFC97B7B);
                 badge.setBackgroundResource(R.drawable.bg_pill_red);
             }
             TextView tv = (TextView) v.findViewById(R.id.srcTitle);
@@ -210,7 +210,7 @@ public class DiagnoseActivity extends Activity {
 
             if (i > 0) {
                 View line = new View(this);
-                line.setBackgroundColor(0xFFEDEFF2);
+                line.setBackgroundColor(0xFFF1F2F7);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 1));
                 lp.leftMargin = Ui.dp(this, 14);

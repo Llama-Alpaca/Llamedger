@@ -8,12 +8,12 @@
         android:paddingLeft="16dp" android:paddingRight="16dp"
         android:paddingTop="16dp" android:paddingBottom="16dp">
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="识别诊断" android:textColor="@color/white"
-            android:textSize="20sp" android:textStyle="bold" />
+            android:text="🩺 识别诊断" android:textColor="@color/text"
+            android:textSize="16sp" android:textStyle="bold" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="收不到账时，先看这里：通知有没有到达、来自哪个应用、有没有被识别。"
-            android:textColor="#CCFFFFFF" android:textSize="12sp"
-            android:layout_marginTop="6dp" />
+            android:textColor="@color/text_sub" android:textSize="11sp"
+            android:layout_marginTop="4dp" />
     </LinearLayout>
 
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
@@ -33,7 +33,7 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textColor="@color/red" android:textSize="12sp"
                 android:lineSpacingExtra="4dp"
-                android:background="@drawable/bg_pill_red" android:padding="12dp"
+                android:background="@drawable/bg_notice_danger" android:padding="12dp"
                 android:layout_marginTop="10dp" android:visibility="gone" />
 
             <TextView android:id="@+id/btnReconnect"

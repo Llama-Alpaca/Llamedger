@@ -3,7 +3,7 @@
 并核对每个界面用到的控件 id 是否真的存在于它加载的布局中。"""
 import io, os, re, sys, collections
 
-ROOT = r"D:\Download\jizhang"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "app")
 RES = os.path.join(APP, "src", "main", "res")
 JAVA = os.path.join(APP, "src", "main", "java")
@@ -171,6 +171,7 @@ scenes = {
     "ui/TxnListActivity.java": ["activity_txn_list", "item_txn"],
     "ui/AddTxnActivity.java": ["activity_add_txn"],
     "ui/StatsActivity.java": ["activity_stats", "item_stat"],
+    "ui/CategoryDetailActivity.java": ["activity_category_detail", "item_txn"],
     "ui/SettingsActivity.java": ["activity_settings"],
     "ui/PermissionGuideActivity.java": ["activity_guide"],
     "ui/DiagnoseActivity.java": ["activity_diagnose", "item_source"],

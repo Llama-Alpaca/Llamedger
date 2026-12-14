@@ -58,7 +58,9 @@ public final class BankParser {
     /** 银行 App 推送常见的通知标题，不应被当成商户名 */
     private static final String[] COMMON_TITLES = {
             "账户变动通知", "账户变动提醒", "交易提醒", "收支提醒", "招商银行", "消费提醒",
-            "动账通知", "资金变动", "交易通知", "余额变动", "出入账通知", "信用卡"
+            "动账通知", "资金变动", "交易通知", "余额变动", "出入账通知", "信用卡",
+            // 建设银行「动账提醒」：标题就是这四个字，别当成商户
+            "动账提醒", "建设银行", "龙卡", "储蓄账户"
     };
 
     public static ParseResult parse(String sender, String pkg, String text, long receivedAt) {

@@ -47,7 +47,7 @@ public class KeepAliveService extends Service {
 
         SqliteStore store = com.jizhang.assistant.App.db();
         String text = store != null && Prefs.monitorEnabled(store)
-                ? "正在监听招行、微信、支付宝的支付通知"
+                ? "正在监听招行、建行、微信、支付宝的支付通知"
                 : "自动记账已暂停";
 
         try {

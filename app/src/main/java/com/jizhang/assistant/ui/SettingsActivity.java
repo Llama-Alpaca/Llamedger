@@ -33,6 +33,7 @@ public class SettingsActivity extends Activity {
         setContentView(R.layout.activity_settings);
         store = App.db();
 
+        Nav.bind(this, Nav.SETTINGS);
         bindSwitches();
         bindRows();
     }

@@ -13,6 +13,7 @@ public class CoreTest {
         testBankPushBasic();
         testBankPushWithMerchantAndBalance();
         testBankPushFood();
+        testCcbNotifications();
         testWechatNotification();
         testAlipayNotification();
         testWechatRefund();
@@ -72,6 +73,32 @@ public class CoreTest {
                 "您账户1234于08月29日14:30在美团外卖消费人民币35.50元", now());
         ParseResult r = EventParser.parse(e);
         check("招行推送-餐饮金额", r.success && r.amountCents == 3550, r.toString());
+    }
+
+    // -------------------------------------------- 真实场景：建设银行「动账提醒」
+    /** 用户手机上抓到的建行原文（com.chinamworld.main，标题「动账提醒」） */
+    static void testCcbNotifications() {
+        long base = baseTime(2026, 12, 11, 11, 0);
+
+        RawEvent e1 = ccb("您尾号8480的储蓄账户12月11日10时52分收入人民币3.80元。点击查看>>", base);
+        ParseResult r1 = EventParser.parse(e1);
+        check("建行动账-收入3.80", r1.success && r1.amountCents == 380
+                && r1.direction == Txn.DIR_IN && "8480".equals(r1.account)
+                && r1.merchant == null, r1.toString());
+        check("建行动账-中文时分「10时52分」",
+                hourOf(r1.occurredAt) == 10 && minuteOf(r1.occurredAt) == 52,
+                "occurredAt=" + r1.occurredAt);
+
+
+        RawEvent e2 = ccb("您尾号8480的储蓄账户12月11日10时42分支出人民币23.00元。点击查看>>", base);
+        ParseResult r2 = EventParser.parse(e2);
+        check("建行动账-支出23.00", r2.success && r2.amountCents == 2300
+                && r2.direction == Txn.DIR_OUT, r2.toString());
+
+        RawEvent e3 = ccb("您尾号8480的储蓄账户12月11日10时37分支出人民币3.80元。点击查看>>", base);
+        ParseResult r3 = EventParser.parse(e3);
+        check("建行动账-支出3.80", r3.success && r3.amountCents == 380
+                && r3.direction == Txn.DIR_OUT, r3.toString());
     }
 
     static void testWechatNotification() {
@@ -471,6 +498,36 @@ public class CoreTest {
     }
 
     static long now() { return System.currentTimeMillis(); }
+
+    /** 建设银行「动账提醒」通知 */
+    static RawEvent ccb(String body, long at) {
+        RawEvent e = new RawEvent();
+        e.kind = RawEvent.KIND_NOTIFICATION;
+        e.pkg = "com.chinamworld.main";
+        e.title = "动账提醒";
+        e.body = body;
+        e.receivedAt = at;
+        return e;
+    }
+
+    static long baseTime(int y, int mo, int d, int h, int mi) {
+        Calendar c = Calendar.getInstance();
+        c.clear();
+        c.set(y, mo - 1, d, h, mi, 0);
+        return c.getTimeInMillis();
+    }
+
+    static int hourOf(long t) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(t);
+        return c.get(Calendar.HOUR_OF_DAY);
+    }
+
+    static int minuteOf(long t) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(t);
+        return c.get(Calendar.MINUTE);
+    }
 
     /** 把时间戳格式化成通知文案里的日期，保证测试数据贴近真实场景 */
     static String stamp(long t) {

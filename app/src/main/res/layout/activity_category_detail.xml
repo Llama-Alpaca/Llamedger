@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/bg_header"
+        android:paddingLeft="18dp" android:paddingRight="18dp"
+        android:paddingTop="18dp" android:paddingBottom="18dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:id="@+id/back"
+                android:layout_width="30dp" android:layout_height="30dp"
+                android:src="@drawable/ic_back" android:contentDescription="返回" />
+            <TextView android:id="@+id/detailName"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:layout_marginLeft="8dp"
+                android:layout_marginStart="8dp" android:text="分类明细"
+                android:textColor="@color/text" android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:id="@+id/detailPeriod"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:gravity="center"
+            android:text="—" android:textColor="@color/text_sub" android:textSize="11sp" />
+    </LinearLayout>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingLeft="14dp" android:paddingRight="14dp"
+            android:paddingTop="14dp" android:paddingBottom="20dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:gravity="center"
+                android:background="@drawable/bg_card" android:padding="18dp">
+                <com.jizhang.assistant.ui.widget.CategoryIconView android:id="@+id/detailIcon"
+                    android:layout_width="56dp" android:layout_height="56dp"
+                    android:textSize="30sp" />
+                <TextView android:id="@+id/detailCat"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="—"
+                    android:textColor="@color/text" android:textSize="13sp"
+                    android:textStyle="bold" />
+                <View android:layout_width="match_parent" android:layout_height="1dp"
+                    android:background="@color/line" android:layout_marginTop="14dp"
+                    android:layout_marginBottom="12dp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:orientation="vertical"
+                        android:gravity="center">
+                        <TextView android:id="@+id/detailTotalLabel"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="总支出" android:textColor="@color/text_sub"
+                            android:textSize="12sp" />
+                        <TextView android:id="@+id/detailTotal"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp" android:text="¥0.00"
+                            android:textColor="@color/text" android:textSize="17sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                    <View android:layout_width="1dp" android:layout_height="42dp"
+                        android:background="@color/line" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:orientation="vertical"
+                        android:gravity="center">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="共计" android:textColor="@color/text_sub"
+                            android:textSize="12sp" />
+                        <TextView android:id="@+id/detailCount"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp" android:text="0笔"
+                            android:textColor="@color/text" android:textSize="17sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/detailList"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:layout_marginTop="12dp" />
+            <TextView android:id="@+id/detailEmpty"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="本期没有该分类的账单" android:textColor="@color/text_sub"
+                android:textSize="13sp" android:gravity="center" android:padding="30dp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

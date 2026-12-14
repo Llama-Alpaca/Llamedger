@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import com.jizhang.assistant.R;
 import com.jizhang.assistant.core.model.Txn;
+import com.jizhang.assistant.ui.widget.CategoryIconView;
 import com.jizhang.assistant.util.Fmt;
 
 import java.util.ArrayList;
@@ -62,6 +63,8 @@ public class TxnAdapter extends BaseAdapter {
         TextView amount = (TextView) v.findViewById(R.id.txnAmount);
         TextView time = (TextView) v.findViewById(R.id.txnTime);
         TextView badge = (TextView) v.findViewById(R.id.txnBadge);
+        CategoryIconView icon = (CategoryIconView) v.findViewById(R.id.txnIcon);
+        TextView source = (TextView) v.findViewById(R.id.txnSource);
 
         String name = t.merchant;
         if (name == null || name.trim().length() == 0) {
@@ -69,16 +72,18 @@ public class TxnAdapter extends BaseAdapter {
         }
         merchant.setText(name);
 
-        // 副标题：分类 · 账户 · 来源
+        // 分类图标：圆形底 + pictogram
+        String cat = (t.category == null || t.category.length() == 0) ? "其他" : t.category;
+        icon.setCategory(cat, t.direction);
+
+        // 来源标签：自动 / 手动
+        source.setText(t.autoCreated ? "自动" : "手动");
+
+        // 副标题：分类 · 账户
         StringBuilder sb = new StringBuilder();
-        if (t.category != null && t.category.length() > 0) sb.append(t.category);
+        sb.append(cat);
         if (t.account != null && t.account.length() > 0) {
-            if (sb.length() > 0) sb.append(" · ");
-            sb.append(t.account);
-        }
-        if (t.autoCreated) {
-            if (sb.length() > 0) sb.append(" · ");
-            sb.append("自动");
+            sb.append(" · ").append(t.account);
         }
         meta.setText(sb.toString());
 
@@ -86,46 +91,29 @@ public class TxnAdapter extends BaseAdapter {
         long showCents = t.direction == Txn.DIR_OUT ? t.remainingCents() : t.amountCents;
         if (t.isTransfer) {
             amount.setText(Fmt.money(showCents));
-            amount.setTextColor(0xFF8A9099);
+            amount.setTextColor(0xFF78756F);
         } else {
             amount.setText(Fmt.signed(t.direction, showCents));
-            amount.setTextColor(t.direction == Txn.DIR_IN ? 0xFF2E7D5B : 0xFF1F2329);
+            amount.setTextColor(t.direction == Txn.DIR_IN ? 0xFF6FA08E : 0xFFC2847A);
         }
 
-        // 时间
         time.setText(Fmt.time(t.occurredAt));
 
         // 角标
         if (t.isTransfer) {
-            badge.setVisibility(View.VISIBLE);
-            badge.setText(t.pairTxnId != 0 ? "转账·已配对" : "转账");
-            badge.setTextColor(0xFFE08A1E);
-            badge.setBackgroundResource(R.drawable.bg_pill_gray);
+            showBadge(badge, t.pairTxnId != 0 ? "转账·已配对" : "转账",
+                    R.drawable.bg_pill_gray, 0xFF78756F);
         } else if (t.originalTxnId != 0) {
-            badge.setVisibility(View.VISIBLE);
-            badge.setText("退款冲抵");
-            badge.setTextColor(0xFF2E7D5B);
-            badge.setBackgroundResource(R.drawable.bg_pill_green);
+            showBadge(badge, "退款冲抵", R.drawable.bg_pill_red, 0xFFC97B7B);
         } else if (t.status == Txn.STATUS_VOIDED) {
-            badge.setVisibility(View.VISIBLE);
-            badge.setText("已撤销");
-            badge.setTextColor(0xFF8A9099);
-            badge.setBackgroundResource(R.drawable.bg_pill_gray);
+            showBadge(badge, "已撤销", R.drawable.bg_pill_gray, 0xFF78756F);
         } else if (t.status == Txn.STATUS_PENDING) {
-            badge.setVisibility(View.VISIBLE);
-            badge.setText("待确认退款");
-            badge.setTextColor(0xFFD84343);
-            badge.setBackgroundResource(R.drawable.bg_pill_red);
+            showBadge(badge, "待确认退款", R.drawable.bg_pill_red, 0xFFC97B7B);
         } else if (t.refundedCents > 0) {
-            badge.setVisibility(View.VISIBLE);
-            badge.setText("已退" + Fmt.money(t.refundedCents));
-            badge.setTextColor(0xFFE08A1E);
-            badge.setBackgroundResource(R.drawable.bg_pill_gray);
+            showBadge(badge, "已退" + Fmt.money(t.refundedCents),
+                    R.drawable.bg_pill_red, 0xFFC97B7B);
         } else if (t.confidence > 0 && t.confidence < 60 && t.autoCreated) {
-            badge.setVisibility(View.VISIBLE);
-            badge.setText("待核对");
-            badge.setTextColor(0xFFE08A1E);
-            badge.setBackgroundResource(R.drawable.bg_pill_gray);
+            showBadge(badge, "待核对", R.drawable.bg_pill_gray, 0xFFD4A857);
         } else {
             badge.setVisibility(View.GONE);
         }
@@ -134,12 +122,19 @@ public class TxnAdapter extends BaseAdapter {
         if (t.status == Txn.STATUS_VOIDED) {
             merchant.setPaintFlags(merchant.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
             amount.setPaintFlags(amount.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
-            merchant.setTextColor(0xFF8A9099);
-            amount.setTextColor(0xFF8A9099);
+            merchant.setTextColor(0xFFA8A59E);
+            amount.setTextColor(0xFFA8A59E);
         } else {
             merchant.setPaintFlags(merchant.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
             amount.setPaintFlags(amount.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
-            merchant.setTextColor(0xFF1F2329);
+            merchant.setTextColor(0xFF37352F);
         }
+    }
+
+    private static void showBadge(TextView badge, String text, int bg, int color) {
+        badge.setVisibility(View.VISIBLE);
+        badge.setText(text);
+        badge.setTextColor(color);
+        badge.setBackgroundResource(bg);
     }
 }

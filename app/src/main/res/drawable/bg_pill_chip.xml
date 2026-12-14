@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 灰底上的胶囊（渠道/日期筛选）：比面板灰再深一档，保证能看出边界 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/brand_light" />
+    <corners android:radius="999dp" />
+</shape>

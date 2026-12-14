@@ -7,13 +7,13 @@
         android:orientation="vertical" android:padding="16dp">
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="开启自动记账" android:textSize="20sp" android:textStyle="bold"
+            android:text="🔔 开启自动记账" android:textSize="17sp" android:textStyle="bold"
             android:textColor="@color/text" />
 
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="需要授予两项系统权限，Llamedger才能在你付款后自动记录。"
-            android:textSize="13sp" android:textColor="@color/text_sub"
-            android:layout_marginTop="6dp" android:layout_marginBottom="16dp" />
+            android:textSize="12sp" android:textColor="@color/text_sub"
+            android:layout_marginTop="6dp" android:layout_marginBottom="14dp" />
 
         <!-- 步骤1 -->
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -23,13 +23,13 @@
                 android:orientation="horizontal" android:gravity="center_vertical">
                 <TextView android:id="@+id/badge1"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="1" android:textColor="@color/green" android:textSize="14sp"
+                    android:text="1" android:textColor="@color/green" android:textSize="12sp"
                     android:textStyle="bold" android:background="@drawable/bg_pill_green"
                     android:paddingLeft="9dp" android:paddingRight="9dp"
                     android:paddingTop="3dp" android:paddingBottom="3dp" />
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_weight="1" android:text="通知使用权（必开）"
-                    android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text"
+                    android:textSize="14sp" android:textStyle="bold" android:textColor="@color/text"
                     android:layout_marginLeft="10dp" android:layout_marginStart="10dp" />
             </LinearLayout>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -54,13 +54,13 @@
                 android:orientation="horizontal" android:gravity="center_vertical">
                 <TextView android:id="@+id/badge2"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="2" android:textColor="@color/green" android:textSize="14sp"
+                    android:text="2" android:textColor="@color/green" android:textSize="12sp"
                     android:textStyle="bold" android:background="@drawable/bg_pill_green"
                     android:paddingLeft="9dp" android:paddingRight="9dp"
                     android:paddingTop="3dp" android:paddingBottom="3dp" />
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_weight="1" android:text="自启动与电池白名单（强烈建议）"
-                    android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text"
+                    android:textSize="14sp" android:textStyle="bold" android:textColor="@color/text"
                     android:layout_marginLeft="10dp" android:layout_marginStart="10dp" />
             </LinearLayout>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -84,13 +84,13 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="horizontal" android:gravity="center_vertical">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="选" android:textColor="@color/text_sub" android:textSize="14sp"
+                    android:text="选" android:textColor="@color/text_sub" android:textSize="12sp"
                     android:textStyle="bold" android:background="@drawable/bg_pill_gray"
                     android:paddingLeft="9dp" android:paddingRight="9dp"
                     android:paddingTop="3dp" android:paddingBottom="3dp" />
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_weight="1" android:text="银行短信兜底（可选）"
-                    android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text"
+                    android:textSize="14sp" android:textStyle="bold" android:textColor="@color/text"
                     android:layout_marginLeft="10dp" android:layout_marginStart="10dp" />
             </LinearLayout>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"

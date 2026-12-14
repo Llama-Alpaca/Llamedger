@@ -3,87 +3,136 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="@color/bg">
 
+    <!-- 浅色页头 -->
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:background="@drawable/bg_header"
-        android:paddingLeft="16dp" android:paddingRight="16dp"
-        android:paddingTop="16dp" android:paddingBottom="18dp">
+        android:paddingLeft="18dp" android:paddingRight="18dp"
+        android:paddingTop="18dp" android:paddingBottom="20dp">
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="收支统计" android:textColor="@color/white"
-            android:textSize="20sp" android:textStyle="bold" />
+            android:text="📊 报表" android:textColor="@color/text"
+            android:textSize="16sp" android:textStyle="bold" />
+
+        <!-- 周 / 月 / 年 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:background="@drawable/bg_segment"
+            android:padding="3dp" android:layout_marginTop="14dp">
+            <TextView android:id="@+id/segWeek"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="周" android:gravity="center"
+                android:padding="6dp" android:textSize="12sp" android:textColor="@color/text_sub" />
+            <TextView android:id="@+id/segMonth"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="月" android:gravity="center"
+                android:padding="7dp" android:textSize="13sp" android:textColor="@color/brand"
+                android:background="@drawable/bg_segment_on" />
+            <TextView android:id="@+id/segYear"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="年" android:gravity="center"
+                android:padding="6dp" android:textSize="12sp" android:textColor="@color/text_sub" />
+        </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center_vertical"
-            android:layout_marginTop="14dp">
-            <TextView android:id="@+id/prev"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="‹ 上月" android:textColor="@color/white" android:textSize="14sp"
-                android:padding="6dp" />
+            android:layout_marginTop="12dp">
+            <ImageView android:id="@+id/prev"
+                android:layout_width="30dp" android:layout_height="30dp"
+                android:src="@drawable/ic_chevron_left" android:contentDescription="上一期" />
             <TextView android:id="@+id/monthLabel"
                 android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:gravity="center"
-                android:textColor="@color/white" android:textSize="17sp"
-                android:textStyle="bold" android:text="—" />
-            <TextView android:id="@+id/next"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="下月 ›" android:textColor="@color/white" android:textSize="14sp"
-                android:padding="6dp" />
+                android:textColor="@color/text" android:textSize="13sp"
+                android:textStyle="bold" android:text="—"
+                android:background="?android:attr/selectableItemBackground"
+                android:paddingTop="4dp" android:paddingBottom="4dp" />
+            <ImageView android:id="@+id/next"
+                android:layout_width="30dp" android:layout_height="30dp"
+                android:src="@drawable/ic_chevron_right" android:contentDescription="下一期" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:layout_marginTop="12dp">
+            android:orientation="horizontal" android:layout_marginTop="10dp">
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="支出合计" android:textColor="#CCFFFFFF" android:textSize="12sp" />
+                <TextView android:id="@+id/mainLabel"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="总支出" android:textColor="@color/text_sub" android:textSize="11sp" />
                 <TextView android:id="@+id/totalOut"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="¥0.00" android:textColor="@color/white"
-                    android:textSize="19sp" android:textStyle="bold" android:layout_marginTop="3dp" />
+                    android:text="¥0.00" android:textColor="@color/expense"
+                    android:textSize="22sp" android:textStyle="bold" android:layout_marginTop="2dp" />
             </LinearLayout>
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="收入合计" android:textColor="#CCFFFFFF" android:textSize="12sp" />
+                <TextView android:id="@+id/avgLabel"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="日均支出" android:textColor="@color/text_sub" android:textSize="11sp" />
                 <TextView android:id="@+id/totalIn"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="¥0.00" android:textColor="@color/white"
-                    android:textSize="19sp" android:textStyle="bold" android:layout_marginTop="3dp" />
+                    android:text="¥0.00" android:textColor="@color/text"
+                    android:textSize="18sp" android:textStyle="bold" android:layout_marginTop="2dp" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:padding="12dp">
-        <TextView android:id="@+id/tabOut"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="支出构成" android:textSize="13sp" android:textColor="@color/green"
-            android:paddingLeft="14dp" android:paddingRight="14dp"
-            android:paddingTop="7dp" android:paddingBottom="7dp"
-            android:background="@drawable/bg_pill_green" />
-        <TextView android:id="@+id/tabIn"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="收入构成" android:textSize="13sp" android:textColor="@color/text_sub"
-            android:paddingLeft="14dp" android:paddingRight="14dp"
-            android:paddingTop="7dp" android:paddingBottom="7dp"
-            android:background="@drawable/bg_pill_gray"
-            android:layout_marginLeft="8dp" android:layout_marginStart="8dp" />
     </LinearLayout>
 
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1" android:fillViewport="true">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:paddingLeft="12dp"
-            android:paddingRight="12dp" android:paddingBottom="20dp">
-            <LinearLayout android:id="@+id/statList"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingLeft="14dp"
+            android:paddingRight="14dp" android:paddingTop="12dp"
+            android:paddingBottom="20dp">
+
+            <!-- 支出 / 收入 -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginBottom="12dp">
+                <TextView android:id="@+id/tabOut"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="支出" style="@style/ChipOn"
+                    android:paddingLeft="18dp" android:paddingRight="18dp"
+                    android:paddingTop="7dp" android:paddingBottom="7dp" />
+                <TextView android:id="@+id/tabIn"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="收入" style="@style/ChipOff"
+                    android:paddingLeft="18dp" android:paddingRight="18dp"
+                    android:paddingTop="7dp" android:paddingBottom="7dp"
+                    android:layout_marginLeft="8dp" android:layout_marginStart="8dp" />
+            </LinearLayout>
+
+            <!-- 趋势 -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:background="@drawable/bg_card"
-                android:paddingTop="4dp" android:paddingBottom="4dp" />
-            <TextView android:id="@+id/statEmpty"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="本月还没有记录" android:textColor="@color/text_sub"
-                android:textSize="13sp" android:gravity="center" android:padding="40dp"
-                android:visibility="gone" />
+                android:padding="14dp">
+                <TextView android:id="@+id/trendTitle"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="支出趋势" style="@style/SectionTitle" />
+                <com.jizhang.assistant.ui.widget.TrendChartView
+                    android:id="@+id/trendChart"
+                    android:layout_width="match_parent" android:layout_height="150dp"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <!-- 分类排行：大环形图（带引出线标签）+ 完整排行列表 -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_card"
+                android:padding="14dp" android:layout_marginTop="12dp">
+                <TextView android:id="@+id/pieTitle"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="支出分类排行" style="@style/SectionTitle" />
+                <com.jizhang.assistant.ui.widget.DonutChartView
+                    android:id="@+id/donutChart"
+                    android:layout_width="match_parent" android:layout_height="200dp"
+                    android:layout_marginTop="2dp" />
+                <LinearLayout android:id="@+id/statList"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:layout_marginTop="2dp" />
+                <TextView android:id="@+id/statEmpty"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="本期还没有记录" android:textColor="@color/text_sub"
+                    android:textSize="13sp" android:gravity="center" android:padding="30dp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
+
+    <include layout="@layout/nav_bar" />
 </LinearLayout>

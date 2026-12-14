@@ -183,6 +183,7 @@ public final class Lexicon {
             {"com.eg.android.AlipayGphone", "支付宝"},
             {"cmb.pb", "招商银行"},
             {"com.cmbchina.ccd.pluto.cmbActivity", "招商银行"},
+            {"com.chinamworld.main", "建设银行"},
             {"com.android.mms", "短信"},
             {"com.unionpay", "云闪付"},
             {"com.tenpay.android", "财付通"}
@@ -194,6 +195,7 @@ public final class Lexicon {
             "com.eg.android.AlipayGphone",               // 支付宝
             "cmb.pb",                                    // 招商银行
             "com.cmbchina.ccd.pluto.cmbActivity",        // 招商银行(新版)
+            "com.chinamworld.main",                      // 建设银行
             "com.unionpay",                              // 云闪付
             "com.tenpay.android"                         // 财付通
     };

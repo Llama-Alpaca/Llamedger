@@ -1,30 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingLeft="14dp" android:paddingRight="14dp"
-    android:paddingTop="11dp" android:paddingBottom="11dp">
+    android:orientation="vertical" android:paddingTop="7dp" android:paddingBottom="7dp"
+    android:clickable="true" android:background="?android:attr/selectableItemBackground">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/statRank"
+            android:layout_width="18dp" android:layout_height="wrap_content"
+            android:gravity="center" android:text="1" android:textSize="11sp"
+            android:textColor="@color/text_sub" />
+        <com.jizhang.assistant.ui.widget.CategoryIconView android:id="@+id/statDot"
+            android:layout_width="24dp" android:layout_height="24dp"
+            android:textSize="14sp" />
         <TextView android:id="@+id/statName"
             android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:textSize="15sp"
+            android:layout_weight="1" android:layout_marginLeft="8dp"
+            android:layout_marginStart="8dp" android:singleLine="true"
+            android:ellipsize="end" android:textSize="12sp"
             android:textColor="@color/text" android:text="—" />
         <TextView android:id="@+id/statPct"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textSize="12sp" android:textColor="@color/text_sub"
-            android:layout_marginRight="10dp" android:layout_marginEnd="10dp" android:text="—" />
+            android:textSize="10sp" android:textColor="@color/text_sub" android:text="—" />
         <TextView android:id="@+id/statAmount"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textSize="15sp" android:textStyle="bold"
+            android:layout_marginLeft="10dp" android:layout_marginStart="10dp"
+            android:textSize="12sp" android:textStyle="bold"
             android:textColor="@color/text" android:text="—" />
+        <TextView android:id="@+id/statArrow"
+            android:layout_width="18dp" android:layout_height="wrap_content"
+            android:gravity="center" android:text="›" android:textSize="14sp"
+            android:textColor="@color/text_mute" />
     </LinearLayout>
 
     <ProgressBar android:id="@+id/statBar"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent" android:layout_height="5dp"
+        android:layout_marginTop="5dp" android:layout_marginLeft="26dp"
         android:max="100" android:progress="0"
-        android:progressDrawable="@drawable/bg_progress"
-        android:layout_marginTop="8dp" />
+        android:progressDrawable="@drawable/bg_progress" />
 </LinearLayout>

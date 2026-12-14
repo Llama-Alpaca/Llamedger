@@ -65,13 +65,13 @@ public class PermissionGuideActivity extends Activity {
         TextView s1 = (TextView) findViewById(R.id.state1);
         if (access) {
             s1.setText("当前状态：已开启 ✓");
-            s1.setTextColor(0xFF2E7D5B);
+            s1.setTextColor(0xFF6FA08E);
             ((TextView) findViewById(R.id.btnNotifyAccess)).setText("已开启，点此可再次进入");
             store.setBool(Prefs.GUIDE_DONE, true);
             KeepAliveService.start(this);
         } else {
             s1.setText("当前状态：未开启");
-            s1.setTextColor(0xFFD84343);
+            s1.setTextColor(0xFFC97B7B);
         }
 
         TextView badge2 = (TextView) findViewById(R.id.badge2);
@@ -85,10 +85,10 @@ public class PermissionGuideActivity extends Activity {
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
         if (sms) {
             s3.setText("当前状态：已开启 ✓");
-            s3.setTextColor(0xFF2E7D5B);
+            s3.setTextColor(0xFF6FA08E);
         } else {
             s3.setText("当前状态：未开启（不影响主要功能）");
-            s3.setTextColor(0xFF8A9099);
+            s3.setTextColor(0xFF78756F);
         }
     }
 }

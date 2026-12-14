@@ -9,10 +9,10 @@
         android:orientation="horizontal" android:gravity="center_vertical">
         <TextView android:id="@+id/srcTime"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textSize="12sp" android:textColor="@color/text_sub" android:text="--:--" />
+            android:textSize="11sp" android:textColor="@color/text_sub" android:text="--:--" />
         <TextView android:id="@+id/srcPkg"
             android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:textSize="13sp" android:textColor="@color/text"
+            android:layout_weight="1" android:textSize="12sp" android:textColor="@color/text"
             android:layout_marginLeft="10dp" android:layout_marginStart="10dp"
             android:maxLines="1" android:ellipsize="middle" android:text="—" />
         <TextView android:id="@+id/srcBadge"
@@ -25,7 +25,7 @@
 
     <TextView android:id="@+id/srcTitle"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textSize="12sp" android:textColor="@color/text_sub"
+        android:textSize="11sp" android:textColor="@color/text_sub"
         android:layout_marginTop="3dp" android:maxLines="1" android:ellipsize="end"
         android:text="—" />
 </LinearLayout>

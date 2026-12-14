@@ -1,56 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">@color/green</item>
-        <item name="android:colorPrimaryDark">@color/green_dark</item>
-        <item name="android:colorAccent">@color/green</item>
+        <item name="android:colorPrimary">@color/brand</item>
+        <item name="android:colorPrimaryDark">@color/brand_dark</item>
+        <item name="android:colorAccent">@color/brand_2</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:textColorPrimary">@color/text</item>
-        <item name="android:statusBarColor">@color/green_dark</item>
+        <!-- 全页浅色，状态栏跟着浅底走、图标转深 -->
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/card</item>
     </style>
 
     <style name="Card">
         <item name="android:background">@drawable/bg_card</item>
-        <item name="android:padding">16dp</item>
+        <item name="android:padding">14dp</item>
     </style>
 
     <style name="Label">
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/text_sub</item>
     </style>
 
     <style name="Value">
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/text</item>
     </style>
 
     <style name="SectionTitle">
-        <item name="android:textSize">15sp</item>
-        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/text_sub</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="Input">
         <item name="android:background">@drawable/bg_input</item>
-        <item name="android:padding">12dp</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:padding">11dp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/text</item>
-        <item name="android:textColorHint">@color/text_sub</item>
+        <item name="android:textColorHint">@color/text_mute</item>
     </style>
 
     <style name="BtnPrimary">
         <item name="android:background">@drawable/bg_btn_primary</item>
         <item name="android:textColor">@color/white</item>
-        <item name="android:textSize">16sp</item>
-        <item name="android:padding">14dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:padding">13dp</item>
         <item name="android:gravity">center</item>
     </style>
 
     <style name="BtnGhost">
         <item name="android:background">@drawable/bg_btn_ghost</item>
-        <item name="android:textColor">@color/green</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:padding">12dp</item>
+        <item name="android:textColor">@color/brand</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:padding">13dp</item>
         <item name="android:gravity">center</item>
+    </style>
+
+    <style name="ChipOn">
+        <item name="android:background">@drawable/bg_pill_green</item>
+        <item name="android:textColor">@color/brand</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="ChipOff">
+        <item name="android:background">@drawable/bg_pill_chip</item>
+        <item name="android:textColor">@color/text_sub</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <!-- 自绘数字键盘的按键；layout_* 必须在标签上显式写，样式里不生效 -->
+    <style name="NumKey">
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/text</item>
     </style>
 </resources>

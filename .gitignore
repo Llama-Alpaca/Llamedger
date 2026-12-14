@@ -27,6 +27,9 @@ local.properties
 Thumbs.db
 desktop.ini
 
+# ---------- 临时文件 ----------
+tmp/
+
 # ---------- 日志与临时文件 ----------
 *.log
 *.tmp

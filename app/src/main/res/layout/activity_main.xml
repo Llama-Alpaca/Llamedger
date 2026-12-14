@@ -1,157 +1,167 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@color/bg">
 
-    <!-- 顶部汇总 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="@drawable/bg_header"
-        android:paddingLeft="20dp" android:paddingRight="20dp"
-        android:paddingTop="22dp" android:paddingBottom="20dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/monthTitle"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="#CCFFFFFF" android:textSize="13sp"
-            android:text="本月支出" />
+        <!-- 浅色页头：标题 + 状态 + 月份切换 + 汇总 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_header"
+            android:paddingLeft="18dp" android:paddingRight="18dp"
+            android:paddingTop="16dp" android:paddingBottom="14dp">
 
-        <TextView
-            android:id="@+id/monthOut"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/white" android:textSize="34sp"
-            android:textStyle="bold" android:layout_marginTop="6dp"
-            android:text="¥0.00" />
-
-        <LinearLayout
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:layout_marginTop="14dp">
-
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="本月收入" android:textColor="#CCFFFFFF" android:textSize="12sp" />
-                <TextView android:id="@+id/monthIn"
+                    android:text="🦙" android:textSize="18sp"
+                    android:includeFontPadding="false" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:layout_marginLeft="6dp"
+                    android:layout_marginStart="6dp" android:text="羊驼记账"
+                    android:textColor="@color/text" android:textSize="16sp"
+                    android:textStyle="bold" />
+                <TextView android:id="@+id/headerStatus"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="¥0.00" android:textColor="@color/white" android:textSize="17sp"
-                    android:layout_marginTop="3dp" />
+                    android:text="● 自动记账运行中" android:textColor="@color/income"
+                    android:textSize="10sp" android:background="@drawable/bg_status_pill"
+                    android:paddingLeft="9dp" android:paddingRight="9dp"
+                    android:paddingTop="4dp" android:paddingBottom="4dp" />
             </LinearLayout>
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="本月结余" android:textColor="#CCFFFFFF" android:textSize="12sp" />
-                <TextView android:id="@+id/monthBalance"
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:layout_marginTop="14dp">
+                <ImageView android:id="@+id/prevMonth"
+                    android:layout_width="26dp" android:layout_height="26dp"
+                    android:padding="3dp"
+                    android:src="@drawable/ic_chevron_left" android:contentDescription="上个月" />
+                <TextView android:id="@+id/monthTitle"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="¥0.00" android:textColor="@color/white" android:textSize="17sp"
-                    android:layout_marginTop="3dp" />
+                    android:textColor="@color/text" android:textSize="13sp"
+                    android:textStyle="bold" android:text="2026年11月" />
+                <ImageView android:id="@+id/nextMonth"
+                    android:layout_width="26dp" android:layout_height="26dp"
+                    android:padding="3dp"
+                    android:src="@drawable/ic_chevron_right" android:contentDescription="下个月" />
+                <View android:layout_width="0dp" android:layout_height="1dp"
+                    android:layout_weight="1" />
+                <ImageView android:id="@+id/eyeToggle"
+                    android:layout_width="28dp" android:layout_height="28dp"
+                    android:padding="4dp"
+                    android:src="@drawable/ic_eye" android:contentDescription="显示或隐藏金额" />
+            </LinearLayout>
+
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="本月支出" android:textColor="@color/text_sub"
+                android:textSize="11sp" android:layout_marginTop="12dp" />
+            <TextView android:id="@+id/monthOut"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/expense" android:textSize="28sp"
+                android:textStyle="bold" android:layout_marginTop="1dp"
+                android:text="¥0.00" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginTop="12dp">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="本月收入" android:textColor="@color/text_sub" android:textSize="11sp" />
+                    <TextView android:id="@+id/monthIn"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="¥0.00" android:textColor="@color/income" android:textSize="14sp"
+                        android:textStyle="bold" android:layout_marginTop="2dp" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="本月结余" android:textColor="@color/text_sub" android:textSize="11sp" />
+                    <TextView android:id="@+id/monthBalance"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="¥0.00" android:textColor="@color/text" android:textSize="14sp"
+                        android:textStyle="bold" android:layout_marginTop="2dp" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
+
+        <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:fillViewport="true">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingLeft="14dp"
+                android:paddingRight="14dp" android:paddingTop="12dp"
+                android:paddingBottom="88dp">
+
+                <!-- 运行状态 -->
+                <LinearLayout android:id="@+id/statusCard"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card" android:orientation="horizontal"
+                    android:gravity="center_vertical" android:padding="12dp">
+                    <View android:id="@+id/statusDot"
+                        android:layout_width="7dp" android:layout_height="7dp"
+                        android:background="@drawable/bg_dot" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:orientation="vertical"
+                        android:layout_marginLeft="10dp" android:layout_marginStart="10dp">
+                        <TextView android:id="@+id/statusTitle"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="自动记账已开启" android:textSize="13sp"
+                            android:textColor="@color/text" android:textStyle="bold" />
+                        <TextView android:id="@+id/statusSub"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="正在监听招行、建行、微信、支付宝通知" android:textSize="11sp"
+                            android:textColor="@color/text_sub" android:layout_marginTop="2dp" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/statusAction"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="设置 ›" android:textSize="12sp" android:textColor="@color/brand"
+                        android:padding="6dp" />
+                </LinearLayout>
+
+                <!-- 本月流水 -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical"
+                    android:layout_marginTop="16dp" android:layout_marginBottom="8dp">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:text="本月流水" style="@style/SectionTitle" />
+                    <TextView android:id="@+id/btnAll"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="查看全部 ›" android:textSize="12sp"
+                        android:textColor="@color/brand" android:padding="4dp" />
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/recentList"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView android:id="@+id/emptyHint"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="还没有流水记录。\n开启通知使用权后，招行的消费推送会自动记进来。"
+                    android:textColor="@color/text_sub" android:textSize="12sp"
+                    android:gravity="center" android:padding="28dp"
+                    android:lineSpacingExtra="4dp"
+                    android:visibility="gone" />
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="账本数据仅保存在本机，不会上传到任何服务器。"
+                    android:textColor="@color/text_mute" android:textSize="10sp"
+                    android:gravity="center" android:padding="16dp" />
+            </LinearLayout>
+        </ScrollView>
+
+        <include layout="@layout/nav_bar" />
     </LinearLayout>
 
-    <ScrollView
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:fillViewport="true">
-
-        <LinearLayout
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:padding="14dp">
-
-            <!-- 运行状态 -->
-            <LinearLayout
-                android:id="@+id/statusCard"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp">
-
-                <View android:id="@+id/statusDot"
-                    android:layout_width="9dp" android:layout_height="9dp"
-                    android:background="@drawable/bg_dot" />
-
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:orientation="vertical"
-                    android:layout_marginLeft="10dp" android:layout_marginStart="10dp">
-                    <TextView android:id="@+id/statusTitle"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="自动记账已开启" android:textSize="15sp"
-                        android:textColor="@color/text" android:textStyle="bold" />
-                    <TextView android:id="@+id/statusSub"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="正在监听招行、微信、支付宝通知" android:textSize="12sp"
-                        android:textColor="@color/text_sub" android:layout_marginTop="2dp" />
-                </LinearLayout>
-
-                <TextView android:id="@+id/statusAction"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="设置" android:textSize="14sp" android:textColor="@color/green"
-                    android:padding="6dp" />
-            </LinearLayout>
-
-            <!-- 快捷入口 -->
-            <LinearLayout
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:layout_marginTop="12dp">
-
-                <LinearLayout android:id="@+id/btnAdd"
-                    android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:orientation="vertical"
-                    android:gravity="center" android:background="@drawable/bg_btn_primary"
-                    android:padding="14dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="＋ 记一笔" android:textColor="@color/white"
-                        android:textSize="16sp" android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/btnStats"
-                    android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:orientation="vertical"
-                    android:gravity="center" android:background="@drawable/bg_btn_ghost"
-                    android:padding="14dp" android:layout_marginLeft="10dp"
-                    android:layout_marginStart="10dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="📊 统计" android:textColor="@color/green"
-                        android:textSize="16sp" android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- 最近流水 -->
-            <LinearLayout
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:gravity="center_vertical"
-                android:layout_marginTop="18dp" android:layout_marginBottom="8dp">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:text="最近流水" style="@style/SectionTitle" />
-                <TextView android:id="@+id/btnAll"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="查看全部 ›" android:textSize="13sp"
-                    android:textColor="@color/green" android:padding="4dp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/recentList"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:background="@drawable/bg_card"
-                android:paddingTop="4dp" android:paddingBottom="4dp" />
-
-            <TextView
-                android:id="@+id/emptyHint"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="还没有流水记录。\n开启通知使用权后，招行的消费推送会自动记进来。"
-                android:textColor="@color/text_sub" android:textSize="13sp"
-                android:gravity="center" android:padding="30dp"
-                android:visibility="gone" />
-
-            <TextView
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="账本数据仅保存在本机，不会上传到任何服务器。"
-                android:textColor="@color/text_sub" android:textSize="11sp"
-                android:gravity="center" android:padding="16dp" />
-        </LinearLayout>
-    </ScrollView>
-</LinearLayout>
+    <!-- 悬浮记账按钮 -->
+    <TextView android:id="@+id/btnAdd"
+        android:layout_width="52dp" android:layout_height="52dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginRight="18dp" android:layout_marginEnd="18dp"
+        android:layout_marginBottom="70dp"
+        android:background="@drawable/bg_fab"
+        android:gravity="center" android:text="＋"
+        android:textColor="@color/white" android:textSize="24sp"
+        android:elevation="4dp" android:contentDescription="记一笔" />
+</FrameLayout>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 三个主页面共用的底部导航（账单 / 报表 / 设置），图标用 emoji -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/navBar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_nav">
+
+    <View android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="@color/line" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="54dp"
+        android:orientation="horizontal" android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <LinearLayout android:id="@+id/navBill"
+            android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:orientation="vertical"
+            android:gravity="center" android:background="?android:attr/selectableItemBackground">
+            <TextView android:id="@+id/navBillIcon"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="📋" android:textSize="18sp"
+                android:includeFontPadding="false" />
+            <TextView android:id="@+id/navBillText"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="账单" android:textSize="10sp" android:layout_marginTop="3dp"
+                android:textColor="@color/brand" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/navStats"
+            android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:orientation="vertical"
+            android:gravity="center" android:background="?android:attr/selectableItemBackground">
+            <TextView android:id="@+id/navStatsIcon"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="📊" android:textSize="18sp"
+                android:includeFontPadding="false" />
+            <TextView android:id="@+id/navStatsText"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="报表" android:textSize="10sp" android:layout_marginTop="3dp"
+                android:textColor="@color/text_mute" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/navSettings"
+            android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:orientation="vertical"
+            android:gravity="center" android:background="?android:attr/selectableItemBackground">
+            <TextView android:id="@+id/navSettingsIcon"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="⚙️" android:textSize="18sp"
+                android:includeFontPadding="false" />
+            <TextView android:id="@+id/navSettingsText"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="设置" android:textSize="10sp" android:layout_marginTop="3dp"
+                android:textColor="@color/text_mute" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

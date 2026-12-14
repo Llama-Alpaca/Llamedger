@@ -4,7 +4,8 @@
 记账助手 - 构建脚本（无需 Gradle / Android Studio）
 
 流程: aapt2 compile -> aapt2 link -> javac -> d8 -> 组装 APK -> zipalign -> apksigner
-用法: python build.py [clean]
+用法: python build.py [clean] [run]
+  run = 构建完成后直接覆盖安装到已连接的手机（需开启 USB 调试）
 """
 import os
 import re
@@ -41,12 +42,14 @@ APKSIGNER_JAR = os.path.join(BT, "lib", "apksigner.jar")
 
 MIN_SDK = "23"
 TARGET_SDK = "33"
-VERSION_CODE = "9"
-VERSION_NAME = "1.3.3"
+VERSION_CODE = "11"
+VERSION_NAME = "1.4.1"
 
 KEYSTORE = os.path.join(ROOT, "debug.keystore")
 KS_PASS = "android"
 KS_ALIAS = "androiddebugkey"
+
+ADB = os.path.join(SDK, "platform-tools", "adb.exe")
 
 APP_NAME = "jizhang-assistant"
 
@@ -187,5 +190,21 @@ def build(clean=False):
     return out_apk
 
 
+def install_to_device(apk):
+    """把 APK 覆盖安装到已连接的手机（保留数据）。"""
+    if not os.path.exists(ADB):
+        raise SystemExit("找不到 adb: " + ADB)
+    devices = run([ADB, "devices"])
+    lines = [l for l in devices.splitlines()[1:] if l.strip() and "daemon" not in l]
+    if not lines:
+        raise SystemExit("没有检测到手机：请用数据线连接、开启 USB 调试，并在手机上允许「USB 调试授权」")
+    log("检测到设备: " + lines[0].split("\t")[0])
+    run([ADB, "install", "-r", apk])
+    log("已安装到手机，数据保留")
+
+
 if __name__ == "__main__":
-    build(clean="clean" in sys.argv)
+    args = [a for a in sys.argv[1:]]
+    apk = build(clean="clean" in args)
+    if "run" in args:
+        install_to_device(apk)
