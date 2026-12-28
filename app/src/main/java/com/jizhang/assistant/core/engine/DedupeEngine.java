@@ -3,6 +3,7 @@ package com.jizhang.assistant.core.engine;
 import com.jizhang.assistant.core.model.Txn;
 import com.jizhang.assistant.core.parse.Lexicon;
 
+import com.jizhang.assistant.core.parse.Payee;
 import java.util.List;
 
 /**
@@ -24,7 +25,6 @@ public final class DedupeEngine {
     public static class DupResult {
         public boolean duplicate;
         public Txn existing;
-        public boolean shouldEnrich;
         public String reason = "";
     }
 
@@ -37,97 +37,97 @@ public final class DedupeEngine {
 
         for (Txn o : recent) {
             if (o == null || o.id == incoming.id) continue;
-            if (o.direction != incoming.direction) continue;
+            if (o.direction != incoming.direction || !o.autoCreated || o.channels == 0) continue;
+            if (o.isOut() && !o.isActive()) continue;
+            if (!o.isOut() && (o.originalTxnId != 0 || "退款".equals(o.category))
+                    != "退款".equals(incoming.category)) continue;
+            if (conflicts(o, incoming)) continue;
             if (o.amountCents != incoming.amountCents) continue;
             // 一笔是转账、一笔是消费，即便金额相同也不是同一件事
             if (o.isTransfer != incoming.isTransfer) continue;
 
             long window;
             long dt;
-            boolean sameSource = (o.source == incoming.source);
+            boolean sameSource = (o.channels & incoming.channels) != 0;
             if (sameSource) {
                 // 同通道：必须交易时间对得上
                 dt = Math.abs(incoming.occurredAt - o.occurredAt);
                 window = SAME_WINDOW;
+                if (o.isOut() && !o.isTransfer && Math.abs(o.createdAt - incoming.createdAt) > 5000
+                        && (Payee.known(o.merchant) || !Payee.known(incoming.merchant))) continue;
             } else {
                 // 跨通道：招行通知的时间是从文案里解析的，微信/支付宝通知往往没带时间
                 // 只能用接收时间，两者天然可能对不齐。取「交易时间差」和「入库时间差」
                 // 中较小的那个，任一维度对得上即认为时间邻近。
                 long byOccur = Math.abs(incoming.occurredAt - o.occurredAt);
                 long byIngest = Math.abs(incoming.createdAt - o.createdAt);
-                dt = Math.min(byOccur, byIngest);
+                dt = byOccur <= CROSS_WINDOW * 2 ? Math.min(byOccur, byIngest) : byOccur;
                 window = CROSS_WINDOW;
             }
             if (dt > window) continue;
 
             if (!explainable(o, incoming)) continue;
 
+            // 多个候选时不凭金额选第一条。
+            if (r.duplicate) return new DupResult();
             r.duplicate = true;
             r.existing = o;
-            r.shouldEnrich = isRicher(incoming, o);
             r.reason = "金额方向一致，时间相差 " + (dt / 1000) + " 秒，"
                     + (sameSource ? "同通道" : "跨通道") + "判定为同一笔";
-            return r;
         }
         return r;
     }
 
-    /**
-     * 两笔金额方向都相同且时间邻近时，还要能解释得通才算重复：
-     * 商户相同 / 互相包含 / 有一方是支付渠道名（微信、支付宝…）/ 有一方缺商户名。
-     */
-    private static boolean explainable(Txn a, Txn b) {
-        String ma = norm(a.merchant);
-        String mb = norm(b.merchant);
-        if (ma.length() == 0 || mb.length() == 0) return true;
-        if (ma.equals(mb)) return true;
-        if (ma.contains(mb) || mb.contains(ma)) return true;
-        if (isChannelName(ma) || isChannelName(mb)) return true;
-        return false;
+    /** 不匹配明确不同的支付钱包或银行卡。 */
+    public static boolean conflicts(Txn a, Txn b) {
+        if (a.viaWechat() && b.viaAlipay() || a.viaAlipay() && b.viaWechat()) return true;
+        if (walletConflict(a, b) || walletConflict(b, a)) return true;
+        return card(a.account) && card(b.account) && !a.account.equals(b.account);
     }
 
-    private static boolean isChannelName(String m) {
-        if (m.length() == 0) return false;
-        String[] channels = {"微信", "支付宝", "财付通", "云闪付", "微信支付",
-                "支付宝中国", "tenpay", "alipay", "wechat"};
-        for (String c : channels) {
-            if (m.contains(norm(c))) return true;
-        }
-        return false;
+    private static boolean walletConflict(Txn bank, Txn payment) {
+        if (bank.merchant == null) return false;
+        if (payment.viaWechat() && bank.merchant.matches("支付宝(?:中国)?")) return true;
+        return payment.viaAlipay() && bank.merchant.matches("微信(?:支付)?|财付通");
     }
 
-    /** incoming 是否比 existing 信息更全（用于回填商户名/卡号） */
-    private static boolean isRicher(Txn incoming, Txn existing) {
-        if (existing.merchant == null || existing.merchant.length() == 0) {
-            if (incoming.merchant != null && incoming.merchant.length() > 0) return true;
-        }
-        if (existing.account == null || existing.account.length() == 0) {
-            if (incoming.account != null && incoming.account.length() > 0) return true;
-        }
-        return incoming.confidence > existing.confidence;
+    private static boolean card(String s) {
+        return s != null && s.matches("尾号[0-9]{4}");
     }
 
-    /** 回填更全的字段，但不覆盖已有的人工备注 */
+    public static boolean explainable(Txn a, Txn b) {
+        if (!Payee.known(a.merchant) || !Payee.known(b.merchant)) return true;
+        if (Payee.platform(a.merchant) != Payee.platform(b.merchant)
+                && ((a.channels | b.channels) & Txn.PAGE) != 0) return true;
+        String left = LocalClassifier.key(a.merchant), right = LocalClassifier.key(b.merchant);
+        return left.contains(right) || right.contains(left);
+    }
+
+    /** 只合并信息，不改变原金额、备注、退款和配对关系。 */
     public static void enrich(Txn existing, Txn incoming, TxnStore store) {
-        boolean changed = false;
-        if ((existing.merchant == null || existing.merchant.length() == 0)
-                && incoming.merchant != null && incoming.merchant.length() > 0) {
-            existing.merchant = incoming.merchant;
-            changed = true;
-        }
-        if ((existing.account == null || existing.account.length() == 0)
-                && incoming.account != null && incoming.account.length() > 0) {
+        boolean betterName = Payee.known(incoming.merchant) && (!Payee.known(existing.merchant)
+                || incoming.merchant.contains(existing.merchant) && incoming.merchant.length() > existing.merchant.length());
+        if (Payee.platform(existing.merchant) && Payee.known(incoming.merchant)
+                && !Payee.platform(incoming.merchant)) betterName = true;
+        if (!existing.merchantEdited && betterName) existing.merchant = incoming.merchant;
+        if (incoming.account != null && (existing.account == null || existing.account.isEmpty()
+                || card(incoming.account) && !card(existing.account))) {
             existing.account = incoming.account;
-            changed = true;
         }
-        if (incoming.confidence > existing.confidence) {
-            existing.confidence = incoming.confidence;
-            changed = true;
+        if (!existing.categoryEdited && existing.isOut() && !existing.isTransfer && existing.isActive()
+                && (betterName || "其他".equals(existing.category) || Payee.product(incoming.note) != null)) {
+            String details = Payee.product(incoming.note) != null ? incoming.note : existing.note;
+            String label = LocalClassifier.predict(existing, details, store);
+            if ("其他".equals(label) && "其他".equals(existing.category)) {
+                label = LocalClassifier.predict(existing, incoming.note, store);
+            }
+            if (label != null && !"其他".equals(label)) existing.category = label;
         }
-        if (changed) {
-            existing.updatedAt = System.currentTimeMillis();
-            store.updateTxn(existing);
-        }
+        existing.channels |= incoming.channels;
+        existing.confidence = Math.max(existing.confidence, incoming.confidence);
+        existing.dedupeKey = buildKey(existing);
+        existing.updatedAt = System.currentTimeMillis();
+        store.updateTxn(existing);
     }
 
     /** 生成去重指纹（存库便于排查） */

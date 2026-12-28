@@ -44,8 +44,11 @@ public final class NotificationParser {
         String refundHit = Lexicon.firstHit(all, Lexicon.REFUND_WORDS);
         r.refund = refundHit != null;
 
-        String outHit = Lexicon.firstHit(all, Lexicon.OUT_WORDS);
-        String inHit = Lexicon.firstHit(all, Lexicon.IN_WORDS);
+        String directionText = b.replaceAll("收款方|收款人(?!民币)|收款商户", "");
+        if (!Lexicon.containsAny(directionText, Lexicon.IN_WORDS)
+                && !Lexicon.containsAny(directionText, Lexicon.OUT_WORDS)) directionText = all;
+        String outHit = Lexicon.firstHit(directionText, Lexicon.OUT_WORDS);
+        String inHit = Lexicon.firstHit(directionText, Lexicon.IN_WORDS);
 
         if (r.refund) {
             r.direction = Txn.DIR_IN;
@@ -54,12 +57,13 @@ public final class NotificationParser {
         } else if (inHit != null && outHit == null) {
             r.direction = Txn.DIR_IN;
         } else if (outHit != null && inHit != null) {
-            r.direction = all.indexOf(outHit) <= all.indexOf(inHit) ? Txn.DIR_OUT : Txn.DIR_IN;
+            r.direction = directionText.indexOf(outHit) <= directionText.indexOf(inHit) ? Txn.DIR_OUT : Txn.DIR_IN;
         } else {
             return ParseResult.fail("无法判定收支方向");
         }
 
-        r.merchant = extractMerchant(t, b);
+        r.merchant = Payee.extract(body);
+        if (r.merchant == null) r.merchant = Payee.clean(extractMerchant(t, b));
         r.account = Lexicon.pkgLabel(pkg);   // 支付渠道：微信 / 支付宝
         r.occurredAt = TimeExtractor.extract(all, receivedAt);
         r.category = null;

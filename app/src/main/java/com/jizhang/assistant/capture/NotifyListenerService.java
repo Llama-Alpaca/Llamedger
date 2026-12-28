@@ -95,6 +95,10 @@ public class NotifyListenerService extends NotificationListenerService {
         e.kind = RawEvent.KIND_NOTIFICATION;
         e.pkg = pkg;
         e.title = title;
+        if ((isBank || isPay) && (n.flags & Notification.FLAG_GROUP_SUMMARY) == 0) {
+            body = com.jizhang.assistant.core.parse.Payee.supplement(body, text(ex, Notification.EXTRA_TEXT));
+            body = com.jizhang.assistant.core.parse.Payee.supplement(body, text(ex, Notification.EXTRA_SUB_TEXT));
+        }
         e.body = body;
         e.receivedAt = sbn.getPostTime() > 0 ? sbn.getPostTime() : System.currentTimeMillis();
         e.dedupeKey = sbn.getKey() + "#" + sbn.getPostTime();

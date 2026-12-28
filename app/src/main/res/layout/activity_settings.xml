@@ -83,6 +83,36 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="智能分类 · 本机处理" style="@style/SectionTitle"
+                android:layout_marginTop="16dp" android:layout_marginBottom="6dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_card"
+                android:padding="14dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="根据商户、商品和你修改过的分类自动判断。待分类通知可点选餐饮、购物或交通。"
+                    android:textSize="12sp" android:textColor="@color/text_sub" />
+                <Switch android:id="@+id/swOnlyMissing" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="48dp"
+                    android:text="支出只提醒缺商户或分类的账单" android:textColor="@color/text" android:textSize="13sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
+                <TextView android:id="@+id/rowPayment" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical"
+                    android:text="支付页补全  ›" android:textSize="14sp" android:textColor="@color/brand" />
+                <TextView android:id="@+id/paymentHelp" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:textColor="@color/text_sub" android:textSize="12sp" />
+                <Switch android:id="@+id/swAutoPage" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="48dp"
+                    android:text="自动读取支付成功页文字" android:textColor="@color/text" android:textSize="13sp" />
+                <Switch android:id="@+id/swWindowOcr" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="48dp"
+                    android:text="手动补全时允许截图识别" android:textColor="@color/text" android:textSize="13sp" />
+                <TextView android:id="@+id/addPaymentTile" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center"
+                    android:background="@drawable/bg_btn_ghost" android:textColor="@color/brand"
+                    android:textSize="13sp" android:text="添加「补全账单」到控制中心" />
+            </LinearLayout>
+
             <!-- 退款处理 -->
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="退款 / 退回处理" style="@style/SectionTitle"
@@ -279,7 +309,7 @@
 
             <TextView android:id="@+id/about"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="Llamedger 1.4.0\n数据全部保存在本机，不联网上传"
+                android:text="Llamedger 1.6.0\n数据全部保存在本机，不联网上传"
                 android:textColor="@color/text_sub" android:textSize="11sp"
                 android:gravity="center" android:padding="20dp" />
         </LinearLayout>

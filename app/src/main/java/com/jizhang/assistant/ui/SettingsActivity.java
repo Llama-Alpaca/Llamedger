@@ -12,6 +12,7 @@ import android.widget.TextView;
 import com.jizhang.assistant.App;
 import com.jizhang.assistant.R;
 import com.jizhang.assistant.capture.KeepAliveService;
+import com.jizhang.assistant.capture.PaymentService;
 import com.jizhang.assistant.capture.NotifyListenerService;
 import com.jizhang.assistant.core.model.Txn;
 import com.jizhang.assistant.db.SqliteStore;
@@ -44,7 +45,46 @@ public class SettingsActivity extends Activity {
         syncUi();
     }
 
+    private void bindOption(int id, final String key, boolean defaultValue) {
+        Switch control = (Switch)findViewById(id);
+        control.setChecked(store.getBool(key, defaultValue));
+        control.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(android.widget.CompoundButton button, boolean on) {
+                store.setBool(key, on);
+                if (!on && "auto_page".equals(key)) com.jizhang.assistant.capture.Monitor.clearPage();
+            }
+        });
+    }
+
     private void bindSwitches() {
+        bindOption(R.id.swOnlyMissing, "only_missing", false);
+        bindOption(R.id.swAutoPage, "auto_page", true);
+        bindOption(R.id.swWindowOcr, "manual_window_ocr", false);
+        boolean ocr = android.os.Build.VERSION.SDK_INT >= 34;
+        findViewById(R.id.swWindowOcr).setVisibility(ocr ? View.VISIBLE : View.GONE);
+        findViewById(R.id.addPaymentTile).setVisibility(android.os.Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
+        findViewById(R.id.addPaymentTile).setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (android.os.Build.VERSION.SDK_INT >= 33) addTile();
+            }
+        });
+        final String scope = "授权后可读取微信和支付宝的支付成功页文字，匹配 90 秒内的扣款。"
+                + (ocr ? "截图识别默认关闭。开启后，仅在你手动点按补全且文字不足时截取当前支付窗口，本机识别后释放截图。" : "")
+                + "无法唯一匹配时保留原账单。";
+        ((TextView)findViewById(R.id.paymentHelp)).setText(scope
+                + (android.os.Build.VERSION.SDK_INT >= 24 ? "\n可将「补全账单」添加到控制中心，在支付成功页点一下。" : ""));
+        findViewById(R.id.rowPayment).setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) {
+                new AlertDialog.Builder(SettingsActivity.this).setTitle("支付页补全")
+                        .setMessage(scope + "\n\n在系统无障碍设置中选择「羊驼记账 · 支付页补全」即可开启或关闭。")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("前往设置", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int which) {
+                                startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                            }
+                        }).show();
+            }
+        });
         ((Switch) findViewById(R.id.swMonitor)).setOnCheckedChangeListener(
                 new android.widget.CompoundButton.OnCheckedChangeListener() {
                     public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
@@ -52,6 +92,7 @@ public class SettingsActivity extends Activity {
                         if (on) {
                             KeepAliveService.start(SettingsActivity.this);
                         } else {
+                            com.jizhang.assistant.capture.Monitor.clearPage();
                             KeepAliveService.stop(SettingsActivity.this);
                         }
                         syncUi();
@@ -62,6 +103,7 @@ public class SettingsActivity extends Activity {
                 new android.widget.CompoundButton.OnCheckedChangeListener() {
                     public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
                         Prefs.setNotifyOnRecord(store, on);
+                        findViewById(R.id.swOnlyMissing).setEnabled(on);
                     }
                 });
 
@@ -133,6 +175,11 @@ public class SettingsActivity extends Activity {
         ((TextView) findViewById(R.id.tvOverview))
                 .setText(store.countTxns() + " 笔记录");
 
+        ((TextView)findViewById(R.id.rowPayment)).setText(PaymentService.connected()
+                ? "支付页补全 · 已连接  ›" : "支付页补全 · 去授权  ›");
+        findViewById(R.id.swAutoPage).setEnabled(PaymentService.connected());
+        findViewById(R.id.swWindowOcr).setEnabled(PaymentService.connected());
+        findViewById(R.id.swOnlyMissing).setEnabled(Prefs.notifyOnRecord(store));
         boolean access = NotifyListenerService.isEnabled(this);
         ((TextView) findViewById(R.id.tvNotifyState))
                 .setText(access ? "已开启 ›" : "未开启 ›");
@@ -143,6 +190,25 @@ public class SettingsActivity extends Activity {
         } else {
             sub.setText("识别到退款时标记为「待确认」，由你手动处理");
         }
+    }
+
+    @android.annotation.TargetApi(33)
+    private void addTile() {
+        final String fallback = "可在控制中心编辑快捷开关，添加「补全账单」";
+        try {
+            android.app.StatusBarManager manager = getSystemService(android.app.StatusBarManager.class);
+            if (manager == null) { Ui.toast(this, fallback); return; }
+            manager.requestAddTileService(
+                    new android.content.ComponentName(this, com.jizhang.assistant.capture.PaymentTile.class),
+                    "补全账单", android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat_jz),
+                    getMainExecutor(), new java.util.function.Consumer<Integer>() {
+                        public void accept(Integer result) {
+                            boolean ready = result == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED
+                                    || result == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED;
+                            Ui.toast(SettingsActivity.this, ready ? "控制中心已添加「补全账单」" : fallback);
+                        }
+                    });
+        } catch (RuntimeException unavailable) { Ui.toast(this, fallback); }
     }
 
     private void pickWindow() {
@@ -266,6 +332,7 @@ public class SettingsActivity extends Activity {
                 .setNegativeButton("取消", null)
                 .setPositiveButton("清空", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
+                        com.jizhang.assistant.capture.Monitor.clearPage();
                         store.clearAll();
                         Ui.toast(SettingsActivity.this, "已清空");
                         syncUi();

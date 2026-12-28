@@ -33,6 +33,7 @@ public class TxnListActivity extends Activity {
     private ListView list;
     private TextView empty, summary;
     private EditText search;
+    private static final int UNCLASSIFIED = -2;
     private int direction = -1;
     private boolean includeVoided = false;
     private long from = 0, to = 0;
@@ -70,6 +71,14 @@ public class TxnListActivity extends Activity {
         });
         findViewById(R.id.fIn).setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { direction = Txn.DIR_IN; styleChips(); refresh(); }
+        });
+        findViewById(R.id.fUnclassified).setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                direction = UNCLASSIFIED;
+                includeVoided = false;
+                styleChips();
+                refresh();
+            }
         });
         findViewById(R.id.fVoided).setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { includeVoided = !includeVoided; styleChips(); refresh(); }
@@ -112,6 +121,9 @@ public class TxnListActivity extends Activity {
         style(R.id.fAll, direction == -1);
         style(R.id.fOut, direction == Txn.DIR_OUT);
         style(R.id.fIn, direction == Txn.DIR_IN);
+        style(R.id.fUnclassified, direction == UNCLASSIFIED);
+        findViewById(R.id.fVoided).setEnabled(direction != UNCLASSIFIED);
+        findViewById(R.id.fVoided).setAlpha(direction == UNCLASSIFIED ? .45f : 1f);
         style(R.id.fVoided, includeVoided);
     }
 
@@ -123,7 +135,8 @@ public class TxnListActivity extends Activity {
 
     private void refresh() {
         SqliteStore.TxnFilter f = new SqliteStore.TxnFilter();
-        f.direction = direction;
+        f.unclassified = direction == UNCLASSIFIED;
+        f.direction = f.unclassified ? -1 : direction;
         f.keyword = search.getText().toString().trim();
         f.includeVoided = includeVoided;
         f.from = from;

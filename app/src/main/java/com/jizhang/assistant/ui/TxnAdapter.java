@@ -67,6 +67,9 @@ public class TxnAdapter extends BaseAdapter {
         TextView source = (TextView) v.findViewById(R.id.txnSource);
 
         String name = t.merchant;
+        if (t.autoCreated && t.isOut() && !t.isTransfer && (name == null || name.trim().isEmpty())) {
+            name = "收款方未提供";
+        }
         if (name == null || name.trim().length() == 0) {
             name = (t.category == null || t.category.length() == 0) ? "未分类" : t.category;
         }
@@ -82,6 +85,8 @@ public class TxnAdapter extends BaseAdapter {
         // 副标题：分类 · 账户
         StringBuilder sb = new StringBuilder();
         sb.append(cat);
+        if (t.viaWechat() && !"微信".equals(t.account)) sb.append(" · 微信");
+        if (t.viaAlipay() && !"支付宝".equals(t.account)) sb.append(" · 支付宝");
         if (t.account != null && t.account.length() > 0) {
             sb.append(" · ").append(t.account);
         }
@@ -112,6 +117,8 @@ public class TxnAdapter extends BaseAdapter {
         } else if (t.refundedCents > 0) {
             showBadge(badge, "已退" + Fmt.money(t.refundedCents),
                     R.drawable.bg_pill_red, 0xFFC97B7B);
+        } else if (t.autoCreated && t.isOut() && !t.categoryEdited && "其他".equals(t.category)) {
+            showBadge(badge, "待分类", R.drawable.bg_pill_gray, 0xFFD4A857);
         } else if (t.confidence > 0 && t.confidence < 60 && t.autoCreated) {
             showBadge(badge, "待核对", R.drawable.bg_pill_gray, 0xFFD4A857);
         } else {

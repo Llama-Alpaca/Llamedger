@@ -23,7 +23,7 @@ public class DbHelper extends SQLiteOpenHelper {
      * v3 增加转账线索表（应对「提现已到账」这类不带金额的通知）
      * v4 增加通知来源表（诊断用：即使通知被过滤也能看到它来过、来自哪个包名）
      */
-    public static final int DB_VERSION = 4;
+    public static final int DB_VERSION = 5;
 
     public DbHelper(Context ctx) {
         super(ctx, DB_NAME, null, DB_VERSION);
@@ -92,6 +92,7 @@ public class DbHelper extends SQLiteOpenHelper {
         createHintTable(db);
         createSourceTable(db);
 
+        addRecognitionFields(db);
         seedCategories(db);
     }
 
@@ -121,6 +122,14 @@ public class DbHelper extends SQLiteOpenHelper {
         if (oldV < 4) {
             createSourceTable(db);
         }
+        if (oldV < 5) addRecognitionFields(db);
+    }
+
+    // v5 只添加字段，保留原账单。旧记录的来源未知，不参与新交易匹配。
+    private static void addRecognitionFields(SQLiteDatabase db) {
+        db.execSQL("ALTER TABLE txn ADD COLUMN channels INTEGER NOT NULL DEFAULT 0");
+        db.execSQL("ALTER TABLE txn ADD COLUMN category_edited INTEGER NOT NULL DEFAULT 0");
+        db.execSQL("ALTER TABLE txn ADD COLUMN merchant_edited INTEGER NOT NULL DEFAULT 0");
     }
 
     /**

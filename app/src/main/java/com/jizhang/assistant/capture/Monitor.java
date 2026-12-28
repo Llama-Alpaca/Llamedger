@@ -5,6 +5,8 @@ import android.util.Log;
 
 import com.jizhang.assistant.App;
 import com.jizhang.assistant.core.engine.IngestEngine;
+import com.jizhang.assistant.core.engine.PageMatcher;
+import com.jizhang.assistant.core.parse.Payee;
 import com.jizhang.assistant.core.engine.TransferEngine;
 import com.jizhang.assistant.core.model.RawEvent;
 import com.jizhang.assistant.core.model.Txn;
@@ -41,11 +43,71 @@ public final class Monitor {
         }
     }
 
+    private static final PageMatcher PAGES = new PageMatcher();
+
+    public static void clearPage() {
+        EXEC.execute(new Runnable() { public void run() { PAGES.clear(); } });
+    }
+
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable EXPIRE = new Runnable() {
+        public void run() { clearPage(); }
+    };
+
+    // 截图只匹配当时已有的扣款，识别失败或无法唯一匹配时不影响随后到达的交易。
+    public static void windowPage(final Txn evidence) {
+        EXEC.execute(new Runnable() {
+            public void run() {
+                SqliteStore db = App.db();
+                synchronized (db) {
+                    if (!Prefs.monitorEnabled(db) || !PaymentService.connected()
+                            || !db.getBool("manual_window_ocr", false)) return;
+                    Txn match = PageMatcher.matchWindow(evidence, System.currentTimeMillis(), db);
+                    if (match != null) {
+                        notifyTxn(App.get(), db, match);
+                    }
+                    PaymentService.feedback(match == null ? "没有唯一可补全的近期扣款，账单未改动"
+                            : "已通过截图补全近期扣款");
+                }
+            }
+        });
+    }
+
+    public static void page(final Txn evidence, final boolean manual) {
+        MAIN.removeCallbacks(EXPIRE);
+        MAIN.postDelayed(EXPIRE, 90000L);
+        EXEC.execute(new Runnable() {
+            public void run() {
+                SqliteStore db = App.db();
+                if (!Prefs.monitorEnabled(db) || !PaymentService.connected()) return;
+                synchronized (db) {
+                    Txn t = PAGES.offer(evidence, System.currentTimeMillis(), db);
+                    PaymentService.mark(t != null ? "支付页文字已匹配" : "已读取支付页，暂未匹配唯一扣款");
+                    if (t != null) notifyTxn(App.get(), db, t);
+                    if (manual) PaymentService.feedback(t == null ? "暂未匹配到唯一的近期扣款" : "已补全账单");
+                }
+            }
+        });
+    }
+
+    private static void notifyTxn(Context c, SqliteStore db, Txn t) {
+        if (!Prefs.notifyOnRecord(db)) return;
+        boolean unknown = "其他".equals(t.category) && !t.categoryEdited;
+        boolean missing = !Payee.known(t.merchant);
+        if (!unknown && !missing && db.getBool("only_missing", false)) {
+            Notifier.cancel(c, t.id);
+            return;
+        }
+        String text = IngestEngine.Format.money(t.amountCents) + " · "
+                + (missing ? "收款方未提供" : t.merchant) + " · " + (unknown ? "待分类" : t.category);
+        Notifier.record(c, "已记支出", text, t);
+    }
+
     public static void handleAsync(final Context ctx, final RawEvent e) {
         EXEC.execute(new Runnable() {
             public void run() {
                 try {
-                    handle(ctx, e);
+                    synchronized (App.db()) { handle(ctx, e); }
                 } catch (Throwable t) {
                     Log.e(TAG, "处理失败", t);
                 }
@@ -92,18 +154,20 @@ public final class Monitor {
         }
         store.updateRawEvent(e);
 
-        if (res != null && res.parsed && Prefs.notifyOnRecord(store)) {
+        if (res != null && res.parsed && res.txn != null && res.txn.isOut() && !res.txn.isTransfer) {
+            Txn filled = PAGES.offer(null, System.currentTimeMillis(), store);
+            if (filled != null) PaymentService.mark("支付页文字已匹配");
+            notifyTxn(ctx, store, filled != null && filled.id == res.txnId ? filled : res.txn);
+        } else if (res != null && res.parsed && !res.duplicate && Prefs.notifyOnRecord(store)) {
             String title;
             if (res.refundMatched) {
                 title = res.originalRemoved ? "已撤销一笔支出" : "已冲减一笔支出";
-            } else if (res.duplicate) {
-                title = "已合并重复记录";
             } else {
                 title = res.txn != null && res.txn.direction == Txn.DIR_IN ? "记了一笔收入" : "记了一笔支出";
             }
-            Notifier.record(ctx, title, res.message);
+            Notifier.record(ctx, title, res.message, null);
         }
-        Log.i(TAG, "处理完成: " + res);
+        Log.i(TAG, "处理完成");
         return res;
     }
 }

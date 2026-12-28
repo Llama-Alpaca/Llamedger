@@ -36,6 +36,8 @@ public interface TxnStore {
 
     boolean rawEventExists(String dedupeKey);
 
+    List<Txn> correctedExpenses();
+
     List<Txn> recentTxns(int limit);
 
     String getSetting(String key, String def);

@@ -10,8 +10,8 @@ android {
         applicationId "com.jizhang.assistant"
         minSdk 23
         targetSdk 33
-        versionCode 11
-        versionName "1.4.1"
+        versionCode 13
+        versionName "1.6.0"
     }
 
     compileOptions {
@@ -26,6 +26,14 @@ android {
     }
 }
 
-// 纯 Java 项目，无任何第三方依赖
-dependencies {
+// 默认构建保持零依赖。gradle -PwithOcr=true :app:assembleDebug 才打包中文模型。
+if (project.findProperty("withOcr") == "true") {
+    android.sourceSets.main.java.srcDir "src/ocr/java"
+    [android.sourceSets.debug, android.sourceSets.release].each { variant ->
+        variant.res.srcDir "src/ocr/res"
+        variant.manifest.srcFile "src/ocr/AndroidManifest.xml"
+    }
+    dependencies {
+        implementation "com.google.mlkit:text-recognition-chinese:16.0.1"
+    }
 }

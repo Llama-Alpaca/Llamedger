@@ -40,7 +40,7 @@ public final class BankParser {
             // 向 某某 付款 / 转账
             Pattern.compile("(?:向|付给|转给|转至|汇给)\\s*([^,，。;；|【】（）()]{2,24}?)\\s*(?:付款|支付|转账|汇款|消费)"),
             // 交易类型 / 摘要 / 用途 / 商品
-            Pattern.compile("(?:交易类型|摘要|用途|商品)\\s*[:：]\\s*([^,，。;；|]{1,24})")
+            Pattern.compile("(?:摘要|用途)\\s*[:：]\\s*([^,，。;；|]{1,24})")
     };
 
     /** 商户名里不该出现的描述性词语，遇到就从这里截断 */
@@ -87,7 +87,7 @@ public final class BankParser {
 
         // 方向判定
         String outHit = Lexicon.firstHit(t, Lexicon.OUT_WORDS);
-        String inHit = Lexicon.firstHit(t, Lexicon.IN_WORDS);
+        String inHit = Lexicon.firstHit(t.replaceAll("收款方|收款人(?!民币)|收款商户", ""), Lexicon.IN_WORDS);
         if (r.refund) {
             r.direction = Txn.DIR_IN;
         } else if (outHit != null && inHit == null) {
@@ -105,7 +105,8 @@ public final class BankParser {
             }
         }
 
-        r.merchant = extractMerchant(t);
+        r.merchant = Payee.extract(text);
+        if (r.merchant == null) r.merchant = Payee.clean(extractMerchant(t));
         r.account = extractAccount(t);
         r.occurredAt = TimeExtractor.extract(t, receivedAt);
         r.category = null; // 交由 CategoryGuesser
@@ -182,6 +183,9 @@ public final class BankParser {
         // 去掉可能残留的成对括号
         v = v.replaceAll("^[【（(「『\\[]+", "").replaceAll("[】）)」』\\]]+$", "").trim();
         if (v.length() == 0) return "";
+        String stripped = Payee.clean(v);
+        if (stripped == null) return "";
+        v = stripped;
         // 从描述性词语处截断：「星巴克发生快捷」-> 「星巴克」
         int cut = -1;
         for (String n : MERCHANT_NOISE) {

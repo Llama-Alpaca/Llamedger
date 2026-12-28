@@ -63,6 +63,8 @@ public class AddTxnActivity extends Activity {
     private String channel = "", appName = "";
     private List<String> cats = new ArrayList<String>();
     private String selectedCat = "其他";
+    private boolean touchedCategory;
+    private String initialMerchant = "", initialCategory, initialAccount = "";
 
     private GridView categoryGrid;
     private TextView amountView, noteView, chipChannel, chipApp, chipTime, saveView, pageTitle;
@@ -101,7 +103,7 @@ public class AddTxnActivity extends Activity {
             public void onClick(View v) { showOptionDialog("交易渠道", CHANNELS, true); }
         });
         chipApp.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showOptionDialog("交易应用", APPS, false); }
+            public void onClick(View v) { showOptionDialog("商户或收款方", APPS, false); }
         });
         chipTime.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { showDateTimeDialog(); }
@@ -112,6 +114,7 @@ public class AddTxnActivity extends Activity {
         categoryGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
                 if (pos >= 0 && pos < cats.size()) {
+                    touchedCategory = true;
                     selectedCat = cats.get(pos);
                     catAdapter.notifyDataSetChanged();
                 }
@@ -224,6 +227,9 @@ public class AddTxnActivity extends Activity {
             selectedCat = t.category;
             catAdapter.notifyDataSetChanged();
         }
+        initialMerchant = appName;
+        initialCategory = selectedCat;
+        initialAccount = channel;
         pageTitle.setText("编辑记录");
     }
 
@@ -251,7 +257,7 @@ public class AddTxnActivity extends Activity {
     private void refresh() {
         amountView.setText(amountInput.length() == 0 ? "0" : amountInput);
         chipChannel.setText((channel.length() == 0 ? "交易渠道" : channel) + " ▾");
-        chipApp.setText((appName.length() == 0 ? "交易应用" : appName) + " ▾");
+        chipApp.setText((appName.length() == 0 ? "商户" : appName) + " ▾");
         chipTime.setText(Fmt.dateTime(occurredAt) + " ▾");
         boolean ok = false;
         try {
@@ -421,6 +427,10 @@ public class AddTxnActivity extends Activity {
     }
 
     private void save() {
+        synchronized (store) { saveLocked(); }
+    }
+
+    private void saveLocked() {
         if (mode == MODE_NONE) {
             Ui.toast(this, "「不计入收支」正在接入，暂不能保存");
             return;
@@ -452,11 +462,18 @@ public class AddTxnActivity extends Activity {
         }
 
         if (t.refundedCents > cents) t.refundedCents = cents;
+        // 编辑窗口打开时后台仍可能补全商户。只改回用户真正动过的字段。
+        if (isNew || touchedCategory || !selectedCat.equals(initialCategory)) {
+            t.categoryEdited = true;
+            t.category = selectedCat;
+        }
+        if (!appName.isEmpty() && !appName.equals(initialMerchant)) {
+            t.merchantEdited = true;
+            t.merchant = appName;
+        }
+        if (!channel.isEmpty() && !channel.equals(initialAccount)) t.account = channel;
         t.amountCents = cents;
         t.direction = direction;
-        t.category = selectedCat;
-        if (appName.length() > 0) t.merchant = appName;
-        if (channel.length() > 0) t.account = channel;
         String nt = noteView.getText().toString().trim();
         t.note = nt.length() > 0 ? nt : t.note;
         t.occurredAt = occurredAt;
@@ -468,6 +485,7 @@ public class AddTxnActivity extends Activity {
             Ui.toast(this, "已记一笔");
         } else {
             store.updateTxn(t);
+            com.jizhang.assistant.capture.Notifier.cancel(this, t.id);
             Ui.toast(this, "已保存");
         }
         finish();

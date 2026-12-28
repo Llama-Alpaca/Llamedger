@@ -89,7 +89,14 @@ public class SqliteStore implements TxnStore {
         return readAll(c);
     }
 
-    /** 条件查询（界面列表用） */
+    /** 只从明确选择过分类的支出学习。 */
+    @Override
+    public List<Txn> correctedExpenses() {
+        return readAll(r().rawQuery("SELECT * FROM txn WHERE category_edited=1 AND direction=0"
+                + " AND status=0 AND is_transfer=0 AND original_txn_id=0 AND merchant IS NOT NULL"
+                + " ORDER BY updated_at DESC LIMIT 160", null));
+    }
+
     public List<Txn> query(TxnFilter f) {
         StringBuilder sql = new StringBuilder("SELECT * FROM txn WHERE 1=1");
         List<String> args = new ArrayList<String>();
@@ -107,6 +114,8 @@ public class SqliteStore implements TxnStore {
             String like = "%" + f.keyword + "%";
             args.add(like); args.add(like); args.add(like);
         }
+        if (f.unclassified) sql.append(" AND direction=0 AND auto_created=1 AND status=0 AND is_transfer=0"
+                + " AND original_txn_id=0 AND category_edited=0 AND category='其他'");
         if (!f.includeVoided) sql.append(" AND status!=1");
         sql.append(" ORDER BY occurred_at DESC LIMIT ?");
         args.add(String.valueOf(f.limit <= 0 ? 500 : f.limit));
@@ -433,6 +442,7 @@ public class SqliteStore implements TxnStore {
         db.delete("txn", null, null);
         db.delete("refund_link", null, null);
         db.delete("raw_event", null, null);
+        db.delete("transfer_hint", null, null);
         try {
             db.delete("notify_src", null, null);
         } catch (Throwable ignored) {
@@ -500,6 +510,9 @@ public class SqliteStore implements TxnStore {
         v.put("created_at", t.createdAt);
         v.put("updated_at", t.updatedAt);
         v.put("auto_created", t.autoCreated ? 1 : 0);
+        v.put("channels", t.channels);
+        v.put("category_edited", t.categoryEdited ? 1 : 0);
+        v.put("merchant_edited", t.merchantEdited ? 1 : 0);
         v.put("is_transfer", t.isTransfer ? 1 : 0);
         v.put("pair_txn_id", t.pairTxnId);
         return v;
@@ -507,6 +520,9 @@ public class SqliteStore implements TxnStore {
 
     private Txn fromCursor(Cursor c) {
         Txn t = new Txn();
+        t.channels = colInt(c, "channels", 0);
+        t.categoryEdited = colInt(c, "category_edited", 0) != 0;
+        t.merchantEdited = colInt(c, "merchant_edited", 0) != 0;
         t.id = c.getLong(c.getColumnIndexOrThrow("id"));
         t.occurredAt = c.getLong(c.getColumnIndexOrThrow("occurred_at"));
         t.amountCents = c.getLong(c.getColumnIndexOrThrow("amount_cents"));
@@ -566,6 +582,7 @@ public class SqliteStore implements TxnStore {
         public String category;
         public String account;
         public String keyword;
+        public boolean unclassified;
         public boolean includeVoided = false;
         public int limit = 500;
     }

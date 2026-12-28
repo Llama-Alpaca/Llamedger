@@ -60,6 +60,7 @@ public final class IngestEngine {
         res.refund = pr.refund;
 
         Txn t = build(raw, pr);
+        if (!pr.refund && t.isOut() && !t.isTransfer) t.category = LocalClassifier.predict(t, raw.fullText(), store);
         res.txn = t;
 
         // 银行入账侧：如果此前收到过「提现已到账」这类不带金额的转账通知，
@@ -84,9 +85,7 @@ public final class IngestEngine {
             res.duplicate = true;
             res.txnId = dup.existing.id;
             res.txn = dup.existing;
-            if (dup.shouldEnrich) {
-                DedupeEngine.enrich(dup.existing, t, store);
-            }
+            DedupeEngine.enrich(dup.existing, t, store);
             res.message = "重复记录已合并：" + Format.money(t.amountCents)
                     + (t.merchant != null ? " " + t.merchant : "");
             return res;
@@ -160,6 +159,7 @@ public final class IngestEngine {
         t.amountCents = pr.amountCents;
         t.direction = pr.direction;
         t.merchant = pr.merchant;
+        t.channels = raw.kind == RawEvent.KIND_SMS ? Txn.SMS : channel(raw.pkg);
 
         boolean bank = raw.kind == RawEvent.KIND_SMS
                 || BankParser.isBankSource(raw.sender, raw.pkg);
@@ -171,7 +171,7 @@ public final class IngestEngine {
 
         String text = raw.fullText();
         t.category = CategoryGuesser.guess(pr.merchant, text, pr.direction);
-        if (pr.refund && "其他".equals(t.category)) {
+        if (pr.refund) {
             t.category = "退款";
         }
 
@@ -190,6 +190,13 @@ public final class IngestEngine {
         t.updatedAt = t.createdAt;
         t.dedupeKey = DedupeEngine.buildKey(t);
         return t;
+    }
+
+    public static int channel(String pkg) {
+        if ("com.tencent.mm".equals(pkg) || "com.tenpay.android".equals(pkg)) return Txn.WECHAT;
+        if ("com.eg.android.AlipayGphone".equals(pkg)) return Txn.ALIPAY;
+        if ("com.unionpay".equals(pkg)) return Txn.UNION;
+        return Txn.BANK;
     }
 
     private static String append(String base, String extra) {
