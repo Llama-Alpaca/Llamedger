@@ -10,6 +10,8 @@ import android.os.Build;
 
 import com.jizhang.assistant.R;
 import com.jizhang.assistant.ui.MainActivity;
+import com.jizhang.assistant.ui.AddTxnActivity;
+import com.jizhang.assistant.core.model.Txn;
 
 /** 通知工具：负责通知渠道与「记账结果」提醒。 */
 public final class Notifier {
@@ -50,7 +52,7 @@ public final class Notifier {
     }
 
     /** 弹一条记账结果 */
-    public static void record(Context c, String title, String text) {
+    public static void record(Context c, String title, String text, Txn txn) {
         ensureChannels(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
@@ -71,7 +73,28 @@ public final class Notifier {
             b.setColor(0xFF6FA08E);
         }
         int id = ID_RECORD + (int) (System.currentTimeMillis() % 1000);
-        nm.notify(id, b.build());
+        if (txn == null) {
+            nm.notify(id, b.build());
+            return;
+        }
+        Intent edit = new Intent(c, AddTxnActivity.class).putExtra("txn_id", txn.id);
+        b.setContentIntent(PendingIntent.getActivity(c, (int)txn.id, edit,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        b.setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE);
+        if ("其他".equals(txn.category) && !txn.categoryEdited) {
+            for (String cat : new String[]{"餐饮", "购物", "交通"}) {
+                Intent action = new Intent(c, CategoryReceiver.class).setAction(cat).putExtra("txn_id", txn.id);
+                PendingIntent pi = PendingIntent.getBroadcast(c, (int)txn.id, action,
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                b.addAction(new Notification.Action.Builder(null, cat, pi).build());
+            }
+        }
+        nm.notify("txn-" + txn.id, ID_RECORD, b.build());
+    }
+
+    public static void cancel(Context c, long id) {
+        NotificationManager nm = (NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel("txn-" + id, ID_RECORD);
     }
 
     /** 常驻通知（前台服务用） */

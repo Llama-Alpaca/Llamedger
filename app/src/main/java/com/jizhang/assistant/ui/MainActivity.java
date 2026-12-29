@@ -19,6 +19,7 @@ import com.jizhang.assistant.capture.KeepAliveService;
 import com.jizhang.assistant.capture.Notifier;
 import com.jizhang.assistant.capture.NotifyListenerService;
 import com.jizhang.assistant.core.model.Txn;
+import com.jizhang.assistant.core.engine.BalanceBook;
 import com.jizhang.assistant.db.SqliteStore;
 import com.jizhang.assistant.util.Fmt;
 import com.jizhang.assistant.util.Prefs;
@@ -60,6 +61,15 @@ public class MainActivity extends Activity {
         SharedPreferences sp = getSharedPreferences("ui", MODE_PRIVATE);
         amountVisible = sp.getBoolean("amount_visible", true);
 
+        View.OnClickListener accounts = new View.OnClickListener() {
+            public void onClick(View v) {
+                new AccountDialogs(MainActivity.this, store, amountVisible, new Runnable() {
+                    public void run() { refresh(); }
+                }).show();
+            }
+        };
+        findViewById(R.id.openAccounts).setOnClickListener(accounts);
+        findViewById(R.id.currentBalance).setOnClickListener(accounts);
         Nav.bind(this, Nav.BILL);
 
         findViewById(R.id.btnAdd).setOnClickListener(new View.OnClickListener() {
@@ -121,7 +131,6 @@ public class MainActivity extends Activity {
         if (Prefs.monitorEnabled(store)) {
             NotifyListenerService.ensureConnected(this);
         }
-        anchor = System.currentTimeMillis();
         refresh();
         // 自动记账开着就保活
         if (Prefs.monitorEnabled(store)) {
@@ -138,6 +147,11 @@ public class MainActivity extends Activity {
         long to = Fmt.endOfMonth(anchor);
         long[] t = store.totals(from, to);
 
+        BalanceBook book = store.balances();
+        boolean empty = book.accounts.isEmpty();
+        ((TextView)findViewById(R.id.currentBalance)).setText(empty ? "—" : hide(Fmt.money(book.total())));
+        ((TextView)findViewById(R.id.accountHint)).setText(empty ? "设置余额 ›" : book.unmatched > 0
+                ? book.unmatched + " 笔未计入 ›" : book.accounts.size() + " 个账户 ›");
         monthTitle.setText(Fmt.month(anchor));
         monthOut.setText(hide(Fmt.money(t[1])));
         monthIn.setText(hide(Fmt.money(t[0])));

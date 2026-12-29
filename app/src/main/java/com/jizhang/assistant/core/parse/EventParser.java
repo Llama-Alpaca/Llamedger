@@ -16,6 +16,7 @@ public final class EventParser {
         String text = e.fullText();
 
         if (e.kind == RawEvent.KIND_SMS) {
+            if (!Lexicon.isBankSender(e.sender)) return ParseResult.fail("非银行短信");
             return BankParser.parse(e.sender, null, text, e.receivedAt);
         }
 
@@ -24,18 +25,26 @@ public final class EventParser {
             return BankParser.parse(e.sender, e.pkg, text, e.receivedAt);
         }
         if (isPayPkg(e.pkg)) {
+            if (!paymentTitle(e.pkg, e.title)) return ParseResult.fail("非支付服务消息");
             return NotificationParser.parse(e.pkg, e.title, e.body, e.receivedAt);
         }
 
-        // 未知来源：两种解析都试，置信度高者胜
-        ParseResult a = BankParser.parse(e.sender, e.pkg, text, e.receivedAt);
-        ParseResult b = NotificationParser.parse(e.pkg, e.title, e.body, e.receivedAt);
-        if (a.success && b.success) {
-            return a.confidence >= b.confidence ? a : b;
-        }
-        if (a.success) return a;
-        if (b.success) return b;
-        return ParseResult.fail("两个解析器都未识别：" + a.reason + " / " + b.reason);
+        if (!looksLikeBankTransaction(text)) return ParseResult.fail("未知来源缺少明确的银行动账信息");
+        return BankParser.parse(e.sender, e.pkg, text, e.receivedAt);
+    }
+
+    /** 微信的普通聊天也可能转发付款文案，不能按消息正文单独判断。 */
+    public static boolean paymentTitle(String pkg, String title) {
+        return !"com.tencent.mm".equals(pkg) || Lexicon.normalize(title)
+                .matches("(?:\\[\\d+条\\])?\\s*(?:微信支付|微信收款助手|微信收款商业版|微信转账助手|微信支付凭证)");
+    }
+
+    public static boolean shouldCapture(String pkg, String title, String body) {
+        if (pkg == null || !paymentTitle(pkg, title)) return false;
+        String text = (title == null ? "" : title) + " " + (body == null ? "" : body);
+        if (BankParser.isBankSource(null, pkg))
+            return TransactionEvidence.detect(text, true).success || TransactionEvidence.isTransferHint(text);
+        return isPayPkg(pkg) ? looksLikePaymentNotification(text) : looksLikeBankTransaction(text);
     }
 
     /**
@@ -50,12 +59,10 @@ public final class EventParser {
      *   3. 含交易行为词（支付 / 扣款 / 收入 …）
      */
     public static boolean looksLikeBankTransaction(String text) {
-        if (text == null) return false;
+        if (text == null || text.length() > 2048) return false;
         String s = Lexicon.normalize(text);
         if (s.length() < 8) return false;
-        if (AmountParser.parseAbsCents(s) == null) return false;
-        return Lexicon.containsAny(s, Lexicon.BANK_TEXT_MARKERS)
-                && Lexicon.containsAny(s, Lexicon.TXN_TEXT_MARKERS);
+        return TransactionEvidence.hasBankProof(s) && TransactionEvidence.detect(s, true).success;
     }
 
     /**
@@ -67,13 +74,11 @@ public final class EventParser {
      * 判定：含提现/充值类关键词（这类可能不带金额），或「有金额 + 有支付行为词」。
      */
     public static boolean looksLikePaymentNotification(String text) {
-        if (text == null) return false;
+        if (text == null || text.length() > 2048) return false;
         String s = Lexicon.normalize(text);
         if (s.length() < 4) return false;
         // 提现/充值通知可能不带金额，但需要留作转账线索
-        if (Lexicon.containsAny(s, Lexicon.INTERNAL_TRANSFER_WORDS)) return true;
-        if (AmountParser.parseAbsCents(s) == null) return false;
-        return Lexicon.containsAny(s, Lexicon.PAY_TEXT_MARKERS);
+        return TransactionEvidence.isTransferHint(s) || TransactionEvidence.detect(s, false).success;
     }
 
     /** 包名是否属于我们关心的来源：精确名单 → 模糊特征 → 文本兜底 */

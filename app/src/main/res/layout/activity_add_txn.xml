@@ -27,7 +27,7 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- 支出 / 收入 / 不计入收支：三个独立胶囊（第三类先做界面占位） -->
+    <!-- 支出 / 收入 / 账户间转账 -->
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:layout_marginLeft="14dp" android:layout_marginRight="14dp"
@@ -41,7 +41,7 @@
             android:layout_marginLeft="8dp" android:layout_marginStart="8dp" />
         <TextView android:id="@+id/tabNone" android:layout_width="0dp"
             android:layout_height="40dp" android:layout_weight="1.35"
-            android:text="不计入收支" android:gravity="center" android:textSize="12sp"
+            android:text="账户转账" android:gravity="center" android:textSize="12sp"
             android:layout_marginLeft="8dp" android:layout_marginStart="8dp" />
     </LinearLayout>
 

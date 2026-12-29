@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-"""模拟用户手机上的升级路径：v1 已有数据 -> v2 -> v3，确认数据不丢、结构正确。
+"""模拟用户手机上的升级路径：v1 已有数据 -> v5，确认数据不丢、结构正确。
    用 Python 的 sqlite3 复刻 DbHelper 里的 SQL，验证语句本身合法。"""
-import sqlite3, sys
+import sqlite3, sys, re
+from pathlib import Path
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -70,6 +71,19 @@ cur.execute("""CREATE TABLE IF NOT EXISTS notify_src (
   id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, pkg TEXT, title TEXT,
   watched INTEGER NOT NULL DEFAULT 0)""")
 cur.execute("CREATE INDEX IF NOT EXISTS idx_src_at ON notify_src(at)")
+# v5 使用与 DbHelper 相同的增量 SQL
+helper = (Path(__file__).resolve().parents[1] / "app/src/main/java/com/jizhang/assistant/db/DbHelper.java").read_text(encoding="utf8")
+for column in ("channels", "category_edited", "merchant_edited", "account_edited"):
+    sql = re.search(r'db.execSQL\("(ALTER TABLE txn ADD COLUMN ' + column + r' [^"]+)"\)', helper)
+    assert sql, column
+    cur.execute(sql.group(1))
+    assert cur.execute(f"SELECT COUNT(*) FROM txn WHERE {column}=0").fetchone()[0] == before[0]
+for prefix in ("ALTER TABLE txn ADD COLUMN transfer_to", "CREATE TABLE ledger_account"):
+    sql = re.search(r'db.execSQL\("(' + prefix + r' [^"]+)"\)', helper)
+    assert sql, prefix
+    cur.execute(sql.group(1))
+assert cur.execute("SELECT COUNT(*) FROM txn WHERE transfer_to IS NOT NULL").fetchone()[0] == 0
+assert cur.execute("SELECT COUNT(*) FROM ledger_account").fetchone()[0] == 0
 con.commit()
 
 after = cur.execute("SELECT COUNT(*), SUM(amount_cents) FROM txn").fetchone()
@@ -78,7 +92,7 @@ tables = [r[0] for r in cur.execute(
     "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
 
 print("升级后：%d 条流水，金额合计 %d 分" % after)
-print("txn 新列：", [c for c in cols if c in ("is_transfer", "pair_txn_id")])
+print("txn 新列：", [c for c in cols if c in ("is_transfer", "pair_txn_id", "channels", "category_edited", "merchant_edited")])
 print("数据表：", tables)
 
 ok = True

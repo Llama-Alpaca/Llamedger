@@ -6,6 +6,9 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
 import com.jizhang.assistant.core.engine.TxnStore;
+import com.jizhang.assistant.core.engine.BalanceBook;
+import com.jizhang.assistant.core.engine.RefundEngine;
+import com.jizhang.assistant.core.parse.WechatPage;
 import com.jizhang.assistant.core.model.RawEvent;
 import com.jizhang.assistant.core.model.RefundLink;
 import com.jizhang.assistant.core.model.Txn;
@@ -30,6 +33,18 @@ public class SqliteStore implements TxnStore {
 
     private SQLiteDatabase r() {
         return helper.getReadableDatabase();
+    }
+
+    public synchronized RefundEngine.Outcome reconcile(WechatPage.Return page, RefundEngine.Policy policy) {
+        SQLiteDatabase db = w();
+        db.beginTransaction();
+        try {
+            RefundEngine.Outcome result = RefundEngine.reconcile(page, this, policy);
+            if (result.matched) db.setTransactionSuccessful();
+            return result;
+        } finally {
+            db.endTransaction();
+        }
     }
 
     // ------------------------------------------------------------ 流水
@@ -89,7 +104,14 @@ public class SqliteStore implements TxnStore {
         return readAll(c);
     }
 
-    /** 条件查询（界面列表用） */
+    /** 只从明确选择过分类的支出学习。 */
+    @Override
+    public List<Txn> correctedExpenses() {
+        return readAll(r().rawQuery("SELECT * FROM txn WHERE category_edited=1 AND direction=0"
+                + " AND status=0 AND is_transfer=0 AND original_txn_id=0 AND merchant IS NOT NULL"
+                + " ORDER BY updated_at DESC LIMIT 160", null));
+    }
+
     public List<Txn> query(TxnFilter f) {
         StringBuilder sql = new StringBuilder("SELECT * FROM txn WHERE 1=1");
         List<String> args = new ArrayList<String>();
@@ -107,6 +129,8 @@ public class SqliteStore implements TxnStore {
             String like = "%" + f.keyword + "%";
             args.add(like); args.add(like); args.add(like);
         }
+        if (f.unclassified) sql.append(" AND direction=0 AND auto_created=1 AND status=0 AND is_transfer=0"
+                + " AND original_txn_id=0 AND category_edited=0 AND category='其他'");
         if (!f.includeVoided) sql.append(" AND status!=1");
         sql.append(" ORDER BY occurred_at DESC LIMIT ?");
         args.add(String.valueOf(f.limit <= 0 ? 500 : f.limit));
@@ -300,7 +324,24 @@ public class SqliteStore implements TxnStore {
         ContentValues v = new ContentValues();
         v.put("k", key);
         v.put("v", value);
-        w().insertWithOnConflict("setting", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        if (w().insertWithOnConflict("setting", null, v, SQLiteDatabase.CONFLICT_REPLACE) < 0)
+            throw new android.database.sqlite.SQLiteException("设置保存失败");
+        if ("manual_window_ocr".equals(key) || "monitor_enabled".equals(key) || key.startsWith("llm_"))
+            com.jizhang.assistant.capture.LlmCapture.invalidate();
+    }
+
+    public synchronized void saveLlmSettings(String url, String model, String sealedKey, boolean enabled) {
+        SQLiteDatabase db = w();
+        db.beginTransaction();
+        try {
+            setSetting("llm_base_url", url);
+            setSetting("llm_model", model);
+            setSetting("llm_api_key", sealedKey);
+            setBool("llm_enabled", enabled);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
     }
 
     // ---------------- 内部转账线索 ----------------
@@ -431,8 +472,10 @@ public class SqliteStore implements TxnStore {
     public synchronized void clearAll() {
         SQLiteDatabase db = w();
         db.delete("txn", null, null);
+        db.delete("ledger_account", null, null);
         db.delete("refund_link", null, null);
         db.delete("raw_event", null, null);
+        db.delete("transfer_hint", null, null);
         try {
             db.delete("notify_src", null, null);
         } catch (Throwable ignored) {
@@ -462,6 +505,47 @@ public class SqliteStore implements TxnStore {
 
     public void removeCategory(String name) {
         w().delete("setting", "k=?", new String[]{"category:" + name});
+    }
+
+    public synchronized void setBalance(String name, long cents) {
+        w().execSQL("INSERT OR REPLACE INTO ledger_account(name,opening,since_at) VALUES(?,?,?)",
+                new Object[]{BalanceBook.key(name), cents, System.currentTimeMillis()});
+    }
+
+    public synchronized BalanceBook balances() {
+        BalanceBook book = new BalanceBook();
+        Cursor c = r().rawQuery("SELECT name,opening,since_at FROM ledger_account ORDER BY name",null);
+        try {
+            while (c.moveToNext()) book.add(c.getString(0),c.getLong(1),c.getLong(2));
+        } finally { c.close(); }
+        if (book.accounts.isEmpty()) return book;
+        long now = System.currentTimeMillis();
+        c = r().rawQuery("SELECT t.occurred_at,t.account,t.amount_cents,t.direction,t.status,t.refunded_cents,"
+                + "t.is_transfer,t.pair_txn_id,t.transfer_to,p.account FROM txn t"
+                + " LEFT JOIN txn p ON p.id=t.pair_txn_id AND p.pair_txn_id=t.id AND p.is_transfer=1"
+                + " AND p.amount_cents=t.amount_cents AND p.direction!=t.direction AND p.status!=1"
+                + " WHERE t.occurred_at BETWEEN ? AND ?",
+                new String[]{String.valueOf(book.earliest),String.valueOf(now)});
+        try {
+            while (c.moveToNext()) {
+                Txn t = new Txn();
+                t.occurredAt=c.getLong(0);
+                t.account=c.getString(1);
+                t.amountCents=c.getLong(2);
+                t.direction=c.getInt(3);
+                t.status=c.getInt(4);
+                t.refundedCents=c.getLong(5);
+                t.isTransfer=c.getInt(6)!=0;
+                t.pairTxnId=c.getLong(7);
+                t.transferTo=c.getString(8);
+                if (t.isTransfer && t.pairTxnId != 0 && !book.canMove(t.account,c.getString(9))) {
+                    // 配对不完整或另一端尚未设置余额，不能把单边转账算作资产增减。
+                    t.pairTxnId = 0;
+                }
+                book.apply(t,now);
+            }
+        } finally { c.close(); }
+        return book;
     }
 
     public List<String> accounts() {
@@ -500,13 +584,21 @@ public class SqliteStore implements TxnStore {
         v.put("created_at", t.createdAt);
         v.put("updated_at", t.updatedAt);
         v.put("auto_created", t.autoCreated ? 1 : 0);
+        v.put("channels", t.channels);
+        v.put("category_edited", t.categoryEdited ? 1 : 0);
+        v.put("merchant_edited", t.merchantEdited ? 1 : 0);
         v.put("is_transfer", t.isTransfer ? 1 : 0);
         v.put("pair_txn_id", t.pairTxnId);
+        v.put("transfer_to", t.transferTo);
+        v.put("account_edited", t.accountEdited ? 1 : 0);
         return v;
     }
 
     private Txn fromCursor(Cursor c) {
         Txn t = new Txn();
+        t.channels = colInt(c, "channels", 0);
+        t.categoryEdited = colInt(c, "category_edited", 0) != 0;
+        t.merchantEdited = colInt(c, "merchant_edited", 0) != 0;
         t.id = c.getLong(c.getColumnIndexOrThrow("id"));
         t.occurredAt = c.getLong(c.getColumnIndexOrThrow("occurred_at"));
         t.amountCents = c.getLong(c.getColumnIndexOrThrow("amount_cents"));
@@ -529,6 +621,8 @@ public class SqliteStore implements TxnStore {
         // 也只是「转账标记丢失」，绝不能因为一列读不到就让整个列表崩掉。
         t.isTransfer = colInt(c, "is_transfer", 0) == 1;
         t.pairTxnId = colLong(c, "pair_txn_id", 0);
+        t.transferTo = c.getString(c.getColumnIndexOrThrow("transfer_to"));
+        t.accountEdited = colInt(c, "account_edited", 0) != 0;
         return t;
     }
 
@@ -566,6 +660,7 @@ public class SqliteStore implements TxnStore {
         public String category;
         public String account;
         public String keyword;
+        public boolean unclassified;
         public boolean includeVoided = false;
         public int limit = 500;
     }

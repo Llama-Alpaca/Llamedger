@@ -1,7 +1,5 @@
 package com.jizhang.assistant.core.parse;
 
-import com.jizhang.assistant.core.model.Txn;
-
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -40,7 +38,7 @@ public final class BankParser {
             // 向 某某 付款 / 转账
             Pattern.compile("(?:向|付给|转给|转至|汇给)\\s*([^,，。;；|【】（）()]{2,24}?)\\s*(?:付款|支付|转账|汇款|消费)"),
             // 交易类型 / 摘要 / 用途 / 商品
-            Pattern.compile("(?:交易类型|摘要|用途|商品)\\s*[:：]\\s*([^,，。;；|]{1,24})")
+            Pattern.compile("(?:摘要|用途)\\s*[:：]\\s*([^,，。;；|]{1,24})")
     };
 
     /** 商户名里不该出现的描述性词语，遇到就从这里截断 */
@@ -64,63 +62,25 @@ public final class BankParser {
     };
 
     public static ParseResult parse(String sender, String pkg, String text, long receivedAt) {
-        ParseResult r = new ParseResult();
-        r.direction = Txn.DIR_OUT;
-
-        if (text == null || text.trim().length() == 0) {
-            return ParseResult.fail("通知内容为空");
-        }
         String t = Lexicon.normalize(text);
-        if (t.length() < 4) {
-            return ParseResult.fail("通知内容过短");
-        }
+        ParseResult r = TransactionEvidence.detect(t, true);
+        if (!r.success) return r;
 
-        Long abs = AmountParser.parseAbsCents(t);
-        if (abs == null || abs <= 0) {
-            return ParseResult.fail("未识别到金额");
-        }
-        r.amountCents = abs;
-
-        // 退款/退回判定（核心特色）
-        String refundHit = Lexicon.firstHit(t, Lexicon.REFUND_WORDS);
-        r.refund = refundHit != null;
-
-        // 方向判定
-        String outHit = Lexicon.firstHit(t, Lexicon.OUT_WORDS);
-        String inHit = Lexicon.firstHit(t, Lexicon.IN_WORDS);
-        if (r.refund) {
-            r.direction = Txn.DIR_IN;
-        } else if (outHit != null && inHit == null) {
-            r.direction = Txn.DIR_OUT;
-        } else if (inHit != null && outHit == null) {
-            r.direction = Txn.DIR_IN;
-        } else if (outHit != null && inHit != null) {
-            r.direction = t.indexOf(outHit) <= t.indexOf(inHit) ? Txn.DIR_OUT : Txn.DIR_IN;
-        } else {
-            Long signed = AmountParser.parseSignedCents(t);
-            if (signed != null && signed < 0) {
-                r.direction = Txn.DIR_OUT;
-            } else {
-                return ParseResult.fail("无法判定收支方向");
-            }
-        }
-
-        r.merchant = extractMerchant(t);
+        t = TransactionEvidence.transactionText(t, true);
+        r.merchant = Payee.extract(t);
+        if (r.merchant == null) r.merchant = Payee.clean(extractMerchant(t));
         r.account = extractAccount(t);
         r.occurredAt = TimeExtractor.extract(t, receivedAt);
         r.category = null; // 交由 CategoryGuesser
 
         // 置信度
-        int conf = 55;
-        if (outHit != null || inHit != null || r.refund) conf += 20;
+        int conf = 75;
         if (isBankSource(sender, pkg)) conf += 15;
         if (r.account != null) conf += 5;
         if (r.merchant != null) conf += 5;
         if (r.occurredAt > 0) conf += 5;
         r.confidence = Math.min(100, conf);
         r.success = true;
-        r.reason = "银行通知解析" + (r.refund ? "(退款)" : "")
-                + (refundHit != null ? " 命中:" + refundHit : "");
         return r;
     }
 
@@ -129,11 +89,6 @@ public final class BankParser {
         if (pkg != null) {
             for (String b : Lexicon.BANK_PKGS) {
                 if (pkg.equals(b)) return true;
-            }
-            // 模糊匹配：银行 App 包名常随版本变化，只认精确名单会大量漏记
-            String lower = pkg.toLowerCase();
-            for (String h : Lexicon.BANK_PKG_HINTS) {
-                if (lower.contains(h)) return true;
             }
         }
         return Lexicon.isBankSender(sender);
@@ -182,6 +137,9 @@ public final class BankParser {
         // 去掉可能残留的成对括号
         v = v.replaceAll("^[【（(「『\\[]+", "").replaceAll("[】）)」』\\]]+$", "").trim();
         if (v.length() == 0) return "";
+        String stripped = Payee.clean(v);
+        if (stripped == null) return "";
+        v = stripped;
         // 从描述性词语处截断：「星巴克发生快捷」-> 「星巴克」
         int cut = -1;
         for (String n : MERCHANT_NOISE) {

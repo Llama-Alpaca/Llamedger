@@ -10,7 +10,6 @@ import android.util.Log;
 import com.jizhang.assistant.core.model.RawEvent;
 import com.jizhang.assistant.core.parse.BankParser;
 import com.jizhang.assistant.core.parse.EventParser;
-import com.jizhang.assistant.core.parse.Lexicon;
 
 /**
  * 通知监听服务 —— 自动记账的主力取数通道。
@@ -66,23 +65,14 @@ public class NotifyListenerService extends NotificationListenerService {
             return;
         }
 
-        String text = (title == null ? "" : title) + " " + (body == null ? "" : body);
-
         // 按来源类型决定处理策略（隐私优先）：
-        //   银行类 App  -> 全部留下（都是账务通知）
+        //   银行类 App  -> 仍需确认已发生交易，排除推销和仅提醒的通知
         //   支付类 App  -> 只有「像支付通知」的才留，私聊消息直接丢弃
         //   未知包名    -> 严格文本判断（金额 + 银行特征 + 交易行为）
         boolean isBank = BankParser.isBankSource(null, pkg);
         boolean isPay = EventParser.isPayPkg(pkg);
-        boolean store;
-        if (isBank) {
-            store = true;
-        } else if (isPay) {
-            store = EventParser.looksLikePaymentNotification(text);
-        } else {
-            store = EventParser.looksLikeBankTransaction(text);
-        }
-
+        boolean store = (n.flags & Notification.FLAG_GROUP_SUMMARY) == 0
+                && EventParser.shouldCapture(pkg, title, body);
         // 诊断记录：只有真的要处理的通知才连标题一起记，
         // 其余只留包名与时间 —— 微信的标题就是联系人名字，不能存。
         Monitor.recordSource(this, pkg, store ? title : null, store);
@@ -95,6 +85,10 @@ public class NotifyListenerService extends NotificationListenerService {
         e.kind = RawEvent.KIND_NOTIFICATION;
         e.pkg = pkg;
         e.title = title;
+        if ((isBank || isPay) && (n.flags & Notification.FLAG_GROUP_SUMMARY) == 0) {
+            body = com.jizhang.assistant.core.parse.Payee.supplement(body, text(ex, Notification.EXTRA_TEXT));
+            body = com.jizhang.assistant.core.parse.Payee.supplement(body, text(ex, Notification.EXTRA_SUB_TEXT));
+        }
         e.body = body;
         e.receivedAt = sbn.getPostTime() > 0 ? sbn.getPostTime() : System.currentTimeMillis();
         e.dedupeKey = sbn.getKey() + "#" + sbn.getPostTime();
@@ -118,7 +112,7 @@ public class NotifyListenerService extends NotificationListenerService {
                 String s = cs.toString().trim();
                 if (s.length() == 0) continue;
                 // 微信的 InboxStyle 首行常是重复的应用名，去掉
-                if (sb.length() == 0 && (s.contains("微信") || s.contains("支付宝"))) continue;
+                if (sb.length() == 0 && s.matches("微信|微信支付|支付宝")) continue;
                 if (sb.length() > 0) sb.append(' ');
                 sb.append(s);
             }

@@ -3,6 +3,7 @@ package com.jizhang.assistant.ui;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import com.jizhang.assistant.capture.Notifier;
 
 import com.jizhang.assistant.core.engine.RefundEngine;
 import com.jizhang.assistant.core.engine.TransferEngine;
@@ -41,9 +42,9 @@ public final class TxnActions {
         if (t.status == Txn.STATUS_PENDING) {
             actions.add("确认退款并移除本条支出");
         }
-        if (t.isTransfer) {
+        if (t.isTransfer && t.transferTo == null) {
             actions.add(t.pairTxnId != 0 ? "取消转账配对" : "取消转账标记");
-        } else if (t.originalTxnId == 0) {
+        } else if (!t.isTransfer && t.originalTxnId == 0) {
             actions.add("标记为转账（不计入收支）");
         }
         actions.add("删除");
@@ -155,6 +156,7 @@ public final class TxnActions {
                         // 若是转账且已配对，解除配对，避免另一条挂着失效的关联
                         if (t.pairTxnId != 0) TransferEngine.unpair(t, store);
                         store.deleteTxn(t.id);
+                        Notifier.cancel(act, t.id);
                         Ui.toast(act, "已删除");
                         if (cb != null) cb.onChanged();
                     }

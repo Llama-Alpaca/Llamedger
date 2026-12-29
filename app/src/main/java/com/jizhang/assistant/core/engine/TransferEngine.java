@@ -51,7 +51,7 @@ public final class TransferEngine {
         if (raw == null || store == null) return false;
         if (pr != null && pr.success) return false;      // 能解析出金额就不用线索
         String text = raw.fullText();
-        if (!looksLikeInternalTransfer(text)) return false;
+        if (!com.jizhang.assistant.core.parse.TransactionEvidence.isTransferHint(text)) return false;
         store.insertTransferHint(raw.receivedAt,
                 raw.pkg != null ? raw.pkg : raw.sender, text);
         return true;
@@ -63,7 +63,7 @@ public final class TransferEngine {
      * @return 配对到的流水 id，未配对返回 0
      */
     public static long tryPair(Txn t, TxnStore store) {
-        if (t == null || store == null) return 0;
+        if (t == null || store == null || t.transferTo != null) return 0;
         if (t.pairTxnId != 0) return t.pairTxnId;
         if (t.originalTxnId != 0) return 0;          // 退款冲抵记录不参与配对
         if (t.status == Txn.STATUS_VOIDED) return 0;
@@ -78,7 +78,7 @@ public final class TransferEngine {
 
         for (Txn c : cands) {
             if (c == null || c.id == t.id) continue;
-            if (c.pairTxnId != 0) continue;
+            if (c.pairTxnId != 0 || c.transferTo != null) continue;
             if (c.originalTxnId != 0) continue;
             if (c.status == Txn.STATUS_VOIDED) continue;
             if (c.amountCents != t.amountCents) continue;   // 金额必须一分不差

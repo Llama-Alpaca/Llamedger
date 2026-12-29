@@ -18,6 +18,16 @@ public class Txn {
     public static final int SRC_NOTIFICATION = 2;
     public static final int SRC_IMPORT = 3;
 
+    // 已经提供过该交易的来源，区分同为通知的银行与支付平台。
+    public static final int BANK = 1, WECHAT = 2, ALIPAY = 4, SMS = 8, PAGE = 16, UNION = 32;
+    // 页面渠道单独标记，避免把随后到达的首条支付通知误认成同渠道重发。
+    public static final int PAGE_WECHAT = 64, PAGE_ALIPAY = 128;
+    public boolean viaWechat() { return (channels & (WECHAT | PAGE_WECHAT)) != 0; }
+    public boolean viaAlipay() { return (channels & (ALIPAY | PAGE_ALIPAY)) != 0; }
+    public int channels;
+    public boolean categoryEdited;
+    public boolean merchantEdited;
+
     public long id;
     public long occurredAt;       // 交易发生时间 epoch millis
     public long amountCents;      // 金额(分)，恒为正
@@ -39,6 +49,8 @@ public class Txn {
     /** 是否为内部转账（自己的账户之间搬钱），不计入收支统计 */
     public boolean isTransfer;
     /** 内部转账的另一半流水 id（微信提现 ↔ 银行入账），0 表示未配对 */
+    public String transferTo; // 单条内部转账的收款账户
+    public boolean accountEdited;
     public long pairTxnId;
 
     public Txn() {
@@ -70,6 +82,9 @@ public class Txn {
 
     public Txn copy() {
         Txn t = new Txn();
+        t.channels = channels;
+        t.categoryEdited = categoryEdited;
+        t.merchantEdited = merchantEdited;
         t.id = id;
         t.occurredAt = occurredAt;
         t.amountCents = amountCents;
@@ -89,6 +104,8 @@ public class Txn {
         t.updatedAt = updatedAt;
         t.autoCreated = autoCreated;
         t.isTransfer = isTransfer;
+        t.transferTo = transferTo;
+        t.accountEdited = accountEdited;
         t.pairTxnId = pairTxnId;
         return t;
     }

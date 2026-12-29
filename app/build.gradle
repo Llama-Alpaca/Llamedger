@@ -1,17 +1,21 @@
 // 应用模块构建脚本
 apply plugin: 'com.android.application'
 
+def compact = project.findProperty("compact") == "true"
+def withLLM = project.findProperty("withLLM") == "true"
+def withOcr = withLLM || project.findProperty("withOcr") == "true"
 android {
+    namespace "com.jizhang.assistant"
     // 用 33 是因为本机 SDK 只装了 android-33 平台；build-tools 用已装的 32.0.0
     compileSdk 33
-    buildToolsVersion "32.0.0"
+    buildToolsVersion (project.findProperty("llmBuildToolsVersion") ?: "32.0.0")
 
     defaultConfig {
         applicationId "com.jizhang.assistant"
         minSdk 23
         targetSdk 33
-        versionCode 11
-        versionName "1.4.1"
+        versionCode 18
+        versionName "1.8.0"
     }
 
     compileOptions {
@@ -21,11 +25,35 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled compact
+            shrinkResources compact
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 }
 
-// 纯 Java 项目，无任何第三方依赖
-dependencies {
+// 可选压缩保留所有 CPU 架构。安装时系统可能解压本机需要的原生库。
+if (compact) {
+    android.packagingOptions.jniLibs.useLegacyPackaging = true
+}
+
+if (rootProject.file("debug.keystore").exists()) {
+    android.signingConfigs.debug.storeFile = rootProject.file("debug.keystore")
+    android.buildTypes.debug.debuggable = false
+    if (project.findProperty("localSigning") == "true") {
+        android.buildTypes.release.signingConfig = android.signingConfigs.debug
+    }
+}
+
+// 两个可选版本共用离线 OCR，只有增强版包含云端桥接与联网权限。
+if (withOcr) {
+    android.sourceSets.main.java.srcDir "src/ocr/java"
+    if (withLLM) android.sourceSets.main.java.srcDir "src/llm/java"
+    [android.sourceSets.debug, android.sourceSets.release].each { variant ->
+        variant.res.srcDir (withLLM ? "src/llm/res" : "src/ocr/res")
+        variant.manifest.srcFile (withLLM ? "src/llm/AndroidManifest.xml" : "src/ocr/AndroidManifest.xml")
+    }
+    dependencies {
+        implementation "com.google.mlkit:text-recognition-chinese:16.0.1"
+    }
 }

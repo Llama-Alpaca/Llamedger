@@ -50,6 +50,12 @@
                 android:paddingLeft="16dp" android:paddingRight="16dp"
                 android:paddingTop="7dp" android:paddingBottom="7dp"
                 android:layout_marginLeft="8dp" android:layout_marginStart="8dp" />
+            <TextView android:id="@+id/fUnclassified"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="待分类" style="@style/ChipOff"
+                android:paddingLeft="16dp" android:paddingRight="16dp"
+                android:paddingTop="7dp" android:paddingBottom="7dp"
+                android:layout_marginStart="8dp" />
             <TextView android:id="@+id/fVoided"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="含已撤销" style="@style/ChipOff"

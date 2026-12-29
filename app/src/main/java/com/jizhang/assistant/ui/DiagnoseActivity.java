@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -14,6 +15,7 @@ import com.jizhang.assistant.App;
 import com.jizhang.assistant.R;
 import com.jizhang.assistant.capture.KeepAliveService;
 import com.jizhang.assistant.capture.NotifyListenerService;
+import com.jizhang.assistant.capture.PaymentService;
 import com.jizhang.assistant.db.SqliteStore;
 import com.jizhang.assistant.util.Fmt;
 import com.jizhang.assistant.util.Prefs;
@@ -116,6 +118,13 @@ public class DiagnoseActivity extends Activity {
         addRow("监听服务连接", connected, "已连接", "未连接（可能被系统回收，打开一次应用即可）", false);
         addRow("自动记账总开关", monitor, "已开启", "已关闭 —— 到设置里打开", false);
         addRow("后台常驻服务", keep, "运行中", "未运行", false);
+
+        String page = PaymentService.state(this);
+        String scan = Build.VERSION.SDK_INT < 34 ? "需 Android 14 及以上"
+                : store.getBool("manual_window_ocr", false) ? "已允许" : "未开启";
+        ((TextView)findViewById(R.id.pageStatus)).setText("支付页补全 · " + page
+                + "\n自动读取文字 · " + (store.getBool("auto_page", true) ? "已开启" : "已关闭")
+                + "\n手动截图识别 · " + scan + "\n" + PaymentService.status());
 
         // 监听服务未连接时，给出可操作的处置指引
         if (access && !connected) {

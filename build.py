@@ -42,8 +42,8 @@ APKSIGNER_JAR = os.path.join(BT, "lib", "apksigner.jar")
 
 MIN_SDK = "23"
 TARGET_SDK = "33"
-VERSION_CODE = "11"
-VERSION_NAME = "1.4.1"
+VERSION_CODE = "18"
+VERSION_NAME = "1.8.0"
 
 KEYSTORE = os.path.join(ROOT, "debug.keystore")
 KS_PASS = "android"

@@ -1,7 +1,5 @@
 package com.jizhang.assistant.core.parse;
 
-import com.jizhang.assistant.core.model.Txn;
-
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -25,53 +23,24 @@ public final class NotificationParser {
     };
 
     public static ParseResult parse(String pkg, String title, String body, long receivedAt) {
-        ParseResult r = new ParseResult();
-        r.direction = Txn.DIR_OUT;
-
-        String t = Lexicon.normalize(title == null ? "" : title);
-        String b = Lexicon.normalize(body == null ? "" : body);
+        String t = Lexicon.normalize(title);
+        String b = Lexicon.normalize(body);
         String all = (t + " " + b).trim();
-        if (all.length() == 0) {
-            return ParseResult.fail("通知内容为空");
-        }
+        ParseResult r = TransactionEvidence.detect(all, false);
+        if (!r.success) return r;
 
-        Long abs = AmountParser.parseAbsCents(all);
-        if (abs == null || abs <= 0) {
-            return ParseResult.fail("未识别到金额");
-        }
-        r.amountCents = abs;
-
-        String refundHit = Lexicon.firstHit(all, Lexicon.REFUND_WORDS);
-        r.refund = refundHit != null;
-
-        String outHit = Lexicon.firstHit(all, Lexicon.OUT_WORDS);
-        String inHit = Lexicon.firstHit(all, Lexicon.IN_WORDS);
-
-        if (r.refund) {
-            r.direction = Txn.DIR_IN;
-        } else if (outHit != null && inHit == null) {
-            r.direction = Txn.DIR_OUT;
-        } else if (inHit != null && outHit == null) {
-            r.direction = Txn.DIR_IN;
-        } else if (outHit != null && inHit != null) {
-            r.direction = all.indexOf(outHit) <= all.indexOf(inHit) ? Txn.DIR_OUT : Txn.DIR_IN;
-        } else {
-            return ParseResult.fail("无法判定收支方向");
-        }
-
-        r.merchant = extractMerchant(t, b);
+        b = TransactionEvidence.transactionText(b, false);
+        r.merchant = Payee.extract(b);
+        if (r.merchant == null) r.merchant = Payee.clean(extractMerchant(t, b));
         r.account = Lexicon.pkgLabel(pkg);   // 支付渠道：微信 / 支付宝
         r.occurredAt = TimeExtractor.extract(all, receivedAt);
         r.category = null;
 
-        int conf = 55;
-        if (outHit != null || inHit != null || r.refund) conf += 20;
+        int conf = 75;
         if (r.merchant != null) conf += 10;
         if (r.occurredAt > 0) conf += 5;
         r.confidence = Math.min(100, conf);
         r.success = true;
-        r.reason = "通知解析" + (r.refund ? "(退款)" : "")
-                + (refundHit != null ? " 命中:" + refundHit : "");
         return r;
     }
 

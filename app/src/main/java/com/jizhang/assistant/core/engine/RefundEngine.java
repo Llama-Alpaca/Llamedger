@@ -3,6 +3,8 @@ package com.jizhang.assistant.core.engine;
 import com.jizhang.assistant.core.model.RefundLink;
 import com.jizhang.assistant.core.model.Txn;
 import com.jizhang.assistant.core.parse.Lexicon;
+import com.jizhang.assistant.core.parse.Payee;
+import com.jizhang.assistant.core.parse.WechatPage;
 
 import java.util.List;
 
@@ -77,6 +79,8 @@ public final class RefundEngine {
         String bestWhy = null;
 
         long refundTime = refund.occurredAt > 0 ? refund.occurredAt : refund.createdAt;
+        boolean returnedTransfer = transferReturn(refund);
+        int transferCandidates = 0;
 
         for (Txn c : candidates) {
             if (c == null) continue;
@@ -86,6 +90,14 @@ public final class RefundEngine {
             if (refund.id != 0 && c.id == refund.id) continue;
             if (refundTime > 0 && c.occurredAt > refundTime) continue;  // 原支出必须在退款之前
             if (c.remainingCents() <= 0) continue;
+            if (DedupeEngine.conflicts(c, refund)) continue;
+            if (returnedTransfer) {
+                if (!personalTransfer(c) || c.refundedCents != 0 || c.amountCents != refund.amountCents) continue;
+                if (++transferCandidates > 1) {
+                    best.rejectHint = "存在多笔同额转账，请核对原转账时间";
+                    return best;
+                }
+            }
 
             Score s = score(refund, c, p);
             if (s == null) continue;
@@ -135,6 +147,71 @@ public final class RefundEngine {
         List<Txn> candidates = store.findRefundCandidates(refundTime, from, 800);
 
         Outcome out = match(refund, candidates, p);
+        return settle(out, refund, store, p);
+    }
+
+    private static boolean transferReturn(Txn t) {
+        String note = t.note == null ? "" : t.note;
+        return note.contains("过期已退还") || note.contains("转账")
+                && (note.contains("退回") || note.contains("退还") || note.contains("退返"));
+    }
+
+    private static boolean personalTransfer(Txn t) {
+        return "转账".equals(t.category) || t.note != null && t.note.contains("转账")
+                || t.merchant != null && t.merchant.startsWith("转账-转给");
+    }
+
+    /** 只由手动补全调用。页面不能创建原支出或退款，也不能改写已有的冲销。 */
+    public static Outcome reconcile(WechatPage.Return page, TxnStore store, Policy p) {
+        Outcome out = new Outcome();
+        out.rejectHint = "未找到唯一对应的原支出与退款流水，账单未改动";
+        if (page.returnedAt - page.paidAt > (long)p.windowDays * DAY) return out;
+        Txn original = uniqueRow(store, page, Txn.DIR_OUT, page.paidAt);
+        Txn refund = uniqueRow(store, page, Txn.DIR_IN, page.returnedAt);
+        if (original == null || refund == null || original.id == refund.id
+                || DedupeEngine.conflicts(original, refund)) return out;
+        if (refund.originalTxnId == original.id) {
+            out.rejectHint = "账本已有对应退款记录，无需重复处理";
+            return out;
+        }
+        if (!original.isActive() || !refund.isActive() || refund.originalTxnId != 0
+                || original.refundedCents != 0 || original.originalTxnId != 0
+                || !store.refundLinksForOriginal(original.id).isEmpty()
+                || !"退款".equals(refund.category) || original.categoryEdited || refund.categoryEdited
+                || original.merchantEdited || refund.merchantEdited) return out;
+        if (page.transfer != personalTransfer(original) || !page.transfer && transferReturn(refund)) return out;
+        String name = norm(page.payee);
+        String recorded = norm(original.merchant);
+        boolean named = Payee.known(original.merchant) && !name.isEmpty()
+                && (name.equals(recorded) || recorded.equals("转账转给" + name));
+        if (Payee.known(original.merchant) && !named) return out;
+        if (!named && (page.account == null || !page.account.equals(original.account))) return out;
+        if (Payee.known(refund.merchant) && !norm(refund.merchant).equals(name)) return out;
+        out.score = 100;
+        if (out.score < p.minScore) return out;
+        out.reason = "微信" + page.label() + "，原交易、退款时间及金额一致";
+        out.originalTxnId = original.id;
+        out.matched = true;
+        out.rejectHint = "";
+        return settle(out, refund, store, p);
+    }
+
+    private static Txn uniqueRow(TxnStore store, WechatPage.Return page, int direction, long time) {
+        Txn found = null;
+        List<Txn> rows = store.findRecentByDirection(direction, time - 60000, time + 60000, 200);
+        if (rows.size() >= 200) return null;
+        for (Txn row : rows) {
+            if (row.amountCents != page.cents || !row.autoCreated || row.channels == 0 || row.isTransfer
+                    || row.viaAlipay() || row.id <= 0 || (row.channels & Txn.UNION) != 0) continue;
+            if (page.account != null && row.account != null && row.account.matches("尾号\\d{4}")
+                    && !page.account.equals(row.account)) continue;
+            if (found != null) return null;
+            found = row;
+        }
+        return found;
+    }
+
+    private static Outcome settle(Outcome out, Txn refund, TxnStore store, Policy p) {
         if (!out.matched) {
             return out;
         }
@@ -160,7 +237,11 @@ public final class RefundEngine {
         link.reason = out.reason;
         link.autoRemoved = p.autoRemove;
         link.createdAt = System.currentTimeMillis();
-        store.insertRefundLink(link);
+        if (store.insertRefundLink(link) <= 0) {
+            out.matched = false;
+            out.rejectHint = "无法保存退款关联，未冲销";
+            return out;
+        }
 
         out.appliedCents = apply;
         out.mode = mode;

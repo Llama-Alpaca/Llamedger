@@ -1,0 +1,3 @@
+<resources>
+    <string name="payment_reader_description">读取微信和支付宝支付页以补全扣款。手动补全且文字不足时，可按设置截取当前支付窗口并在本机识别。开启云端补全后可能向所选接口发送候选店名。截图不保存、不上传。</string>
+</resources>

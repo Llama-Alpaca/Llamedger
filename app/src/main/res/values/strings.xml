@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Llamedger</string>
+    <string name="payment_reader_description">读取微信和支付宝支付成功页、微信支付卡片及账单详情，补全近期扣款。手动补全可核对微信退款。启用手动截图识别后，仅在你点按补全且无法读到完整信息时截取当前支付窗口。仅在本机处理，不保存截图。</string>
 </resources>

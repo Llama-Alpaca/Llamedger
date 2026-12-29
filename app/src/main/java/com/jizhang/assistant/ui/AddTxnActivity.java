@@ -43,7 +43,7 @@ public class AddTxnActivity extends Activity {
     private static final int MODE_OUT = 0, MODE_IN = 1, MODE_NONE = 2;
 
     private static final String[] NONE_CATS = {
-            "信用借还", "理财", "提现充值", "本人转账", "其他"
+            "本人转账", "提现充值", "信用借还", "理财", "其他"
     };
     private static final String[] CHANNELS = {
             "支付宝", "微信支付", "云闪付", "现金", "Honor Pay", "抖音支付",
@@ -60,9 +60,11 @@ public class AddTxnActivity extends Activity {
     private long editingId = 0;
 
     private String amountInput = "";
-    private String channel = "", appName = "";
+    private String channel = "", appName = "", destination = "";
     private List<String> cats = new ArrayList<String>();
     private String selectedCat = "其他";
+    private boolean touchedCategory;
+    private String initialMerchant = "", initialCategory, initialAccount = "";
 
     private GridView categoryGrid;
     private TextView amountView, noteView, chipChannel, chipApp, chipTime, saveView, pageTitle;
@@ -95,13 +97,27 @@ public class AddTxnActivity extends Activity {
             public void onClick(View v) { setMode(MODE_IN); }
         });
         findViewById(R.id.tabNone).setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { setMode(MODE_NONE); }
+            public void onClick(View v) {
+                if (store.balances().accounts.size()<2) {
+                    Ui.toast(AddTxnActivity.this,"请先在首页的「当前总余额」添加两个账户");
+                    return;
+                }
+                setMode(MODE_NONE);
+            }
         });
         chipChannel.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showOptionDialog("交易渠道", CHANNELS, true); }
+            public void onClick(View v) {
+                if (mode == MODE_NONE) { chooseAccount(true); return; }
+                List<String> options = new ArrayList<>(store.balances().accounts.keySet());
+                for (String c : CHANNELS) if (!options.contains(c)) options.add(c);
+                showOptionDialog("交易账户或渠道", options.toArray(new String[0]), true);
+            }
         });
         chipApp.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showOptionDialog("交易应用", APPS, false); }
+            public void onClick(View v) {
+                if (mode == MODE_NONE) chooseAccount(false);
+                else showOptionDialog("商户或收款方", APPS, false);
+            }
         });
         chipTime.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { showDateTimeDialog(); }
@@ -112,6 +128,7 @@ public class AddTxnActivity extends Activity {
         categoryGrid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
                 if (pos >= 0 && pos < cats.size()) {
+                    touchedCategory = true;
                     selectedCat = cats.get(pos);
                     catAdapter.notifyDataSetChanged();
                 }
@@ -136,7 +153,7 @@ public class AddTxnActivity extends Activity {
                 }
             });
         } else {
-            setMode(MODE_OUT);
+            setMode(getIntent().getBooleanExtra("move",false) ? MODE_NONE : MODE_OUT);
         }
         refresh();
     }
@@ -156,6 +173,17 @@ public class AddTxnActivity extends Activity {
         findViewById(R.id.keyDel).setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { backspace(); }
         });
+    }
+
+    private void chooseAccount(final boolean from) {
+        final String[] names = store.balances().accounts.keySet().toArray(new String[0]);
+        new AlertDialog.Builder(this).setTitle(from ? "转出账户" : "转入账户")
+                .setItems(names, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int i) {
+                        if (from) channel = names[i]; else destination = names[i];
+                        refresh();
+                    }
+                }).show();
     }
 
     private void setMode(int m) {
@@ -219,11 +247,15 @@ public class AddTxnActivity extends Activity {
         noteView.setText(t.note == null ? "" : t.note);
         channel = t.account == null ? "" : t.account;
         appName = t.merchant == null ? "" : t.merchant;
-        setMode(direction == Txn.DIR_IN ? MODE_IN : MODE_OUT);
+        destination = t.transferTo == null ? "" : t.transferTo;
+        setMode(t.transferTo != null ? MODE_NONE : direction == Txn.DIR_IN ? MODE_IN : MODE_OUT);
         if (t.category != null && cats.contains(t.category)) {
             selectedCat = t.category;
             catAdapter.notifyDataSetChanged();
         }
+        initialMerchant = appName;
+        initialCategory = selectedCat;
+        initialAccount = channel;
         pageTitle.setText("编辑记录");
     }
 
@@ -251,13 +283,16 @@ public class AddTxnActivity extends Activity {
     private void refresh() {
         amountView.setText(amountInput.length() == 0 ? "0" : amountInput);
         chipChannel.setText((channel.length() == 0 ? "交易渠道" : channel) + " ▾");
-        chipApp.setText((appName.length() == 0 ? "交易应用" : appName) + " ▾");
+        chipApp.setText((appName.length() == 0 ? "商户" : appName) + " ▾");
+        if (mode == MODE_NONE) {
+            chipChannel.setText("转出 " + (channel.isEmpty() ? "账户" : channel) + " ▾");
+            chipApp.setText("转入 " + (destination.isEmpty() ? "账户" : destination) + " ▾");
+        }
         chipTime.setText(Fmt.dateTime(occurredAt) + " ▾");
         boolean ok = false;
         try {
             ok = amountInput.length() > 0
-                    && new BigDecimal(amountInput).compareTo(BigDecimal.ZERO) > 0
-                    && mode != MODE_NONE;
+                    && new BigDecimal(amountInput).compareTo(BigDecimal.ZERO) > 0;
         } catch (Exception ignored) {
             ok = false;
         }
@@ -421,14 +456,18 @@ public class AddTxnActivity extends Activity {
     }
 
     private void save() {
-        if (mode == MODE_NONE) {
-            Ui.toast(this, "「不计入收支」正在接入，暂不能保存");
+        synchronized (store) { saveLocked(); }
+    }
+
+    private void saveLocked() {
+        if (mode == MODE_NONE && !store.balances().canMove(channel,destination)) {
+            Ui.toast(this, "请选择两个不同的转出和转入账户");
             return;
         }
         long cents;
         try {
             cents = new BigDecimal(amountInput).movePointRight(2)
-                    .setScale(0, BigDecimal.ROUND_HALF_UP).longValue();
+                    .setScale(0, BigDecimal.ROUND_HALF_UP).longValueExact();
         } catch (Exception e) {
             Ui.toast(this, "金额格式不正确");
             return;
@@ -451,12 +490,34 @@ public class AddTxnActivity extends Activity {
             if (t == null) { finish(); return; }
         }
 
+        if (mode == MODE_NONE || t.transferTo != null) {
+            if (t.pairTxnId != 0 || t.originalTxnId != 0 || t.refundedCents > 0 || !t.isActive()) {
+                Ui.toast(this,"已配对或关联退款的流水不能改成账户转账");
+                return;
+            }
+            if (mode == MODE_NONE && !t.isOut() && !isNew) {
+                Ui.toast(this,"请选择转出流水设置转账，转入流水可在明细中配对");
+                return;
+            }
+            t.isTransfer = mode == MODE_NONE;
+            t.transferTo = t.isTransfer ? destination : null;
+        }
         if (t.refundedCents > cents) t.refundedCents = cents;
+        // 编辑窗口打开时后台仍可能补全商户。只改回用户真正动过的字段。
+        if (isNew || touchedCategory || !selectedCat.equals(initialCategory)) {
+            t.categoryEdited = true;
+            t.category = selectedCat;
+        }
+        if (!appName.isEmpty() && !appName.equals(initialMerchant)) {
+            t.merchantEdited = true;
+            t.merchant = appName;
+        }
+        if (!channel.isEmpty() && (!channel.equals(initialAccount) || mode == MODE_NONE)) {
+            t.account = channel;
+            t.accountEdited = true;
+        }
         t.amountCents = cents;
         t.direction = direction;
-        t.category = selectedCat;
-        if (appName.length() > 0) t.merchant = appName;
-        if (channel.length() > 0) t.account = channel;
         String nt = noteView.getText().toString().trim();
         t.note = nt.length() > 0 ? nt : t.note;
         t.occurredAt = occurredAt;
@@ -464,10 +525,11 @@ public class AddTxnActivity extends Activity {
 
         if (isNew) {
             t.note = nt;
-            store.insertTxn(t);
+            if (store.insertTxn(t) < 0) { Ui.toast(this,"保存失败，请重试"); return; }
             Ui.toast(this, "已记一笔");
         } else {
             store.updateTxn(t);
+            com.jizhang.assistant.capture.Notifier.cancel(this, t.id);
             Ui.toast(this, "已保存");
         }
         finish();

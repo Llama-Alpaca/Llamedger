@@ -1,0 +1,3 @@
+<resources>
+    <string name="payment_reader_description">读取微信和支付宝的支付成功页，补全近期扣款。启用手动截图识别后，仅在你点按补全且无法读到完整信息时截取当前支付窗口。仅在本机处理，不保存截图。</string>
+</resources>

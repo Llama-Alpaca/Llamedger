@@ -28,7 +28,7 @@ def collect(*dirs):
 # 目前没有需要额外纳入的界面文件（横滑删除已移除）
 EXTRA_SOURCES = []
 
-TEST_CLASSES = ["CoreTest"]
+TEST_CLASSES = ["CoreTest", "SmartTest", "ReceiptTest", "WechatTest", "AlertTest", "BalanceTest", "LlmTest"]
 
 
 def main():

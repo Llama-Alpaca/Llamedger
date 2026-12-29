@@ -7,6 +7,7 @@ import com.jizhang.assistant.core.parse.BankParser;
 import com.jizhang.assistant.core.parse.EventParser;
 import com.jizhang.assistant.core.parse.Lexicon;
 import com.jizhang.assistant.core.parse.ParseResult;
+import com.jizhang.assistant.core.parse.TransactionEvidence;
 
 import java.util.List;
 
@@ -60,6 +61,7 @@ public final class IngestEngine {
         res.refund = pr.refund;
 
         Txn t = build(raw, pr);
+        if (!pr.refund && t.isOut() && !t.isTransfer) t.category = LocalClassifier.predict(t, t.note, store);
         res.txn = t;
 
         // 银行入账侧：如果此前收到过「提现已到账」这类不带金额的转账通知，
@@ -84,9 +86,7 @@ public final class IngestEngine {
             res.duplicate = true;
             res.txnId = dup.existing.id;
             res.txn = dup.existing;
-            if (dup.shouldEnrich) {
-                DedupeEngine.enrich(dup.existing, t, store);
-            }
+            DedupeEngine.enrich(dup.existing, t, store);
             res.message = "重复记录已合并：" + Format.money(t.amountCents)
                     + (t.merchant != null ? " " + t.merchant : "");
             return res;
@@ -106,7 +106,9 @@ public final class IngestEngine {
             res.partialRefund = o.mode == com.jizhang.assistant.core.model.RefundLink.MODE_PARTIAL;
 
             if (o.matched) {
-                if (o.removed) {
+                if (!policy.autoRemove) {
+                    res.message = "识别到退款 " + Format.money(t.amountCents) + "，原支出已标为待确认";
+                } else if (o.removed) {
                     res.message = "识别到退款 " + Format.money(t.amountCents)
                             + "，已移除对应支出记录（匹配分 " + o.score + "）";
                 } else {
@@ -160,6 +162,7 @@ public final class IngestEngine {
         t.amountCents = pr.amountCents;
         t.direction = pr.direction;
         t.merchant = pr.merchant;
+        t.channels = raw.kind == RawEvent.KIND_SMS ? Txn.SMS : channel(raw.pkg);
 
         boolean bank = raw.kind == RawEvent.KIND_SMS
                 || BankParser.isBankSource(raw.sender, raw.pkg);
@@ -169,9 +172,9 @@ public final class IngestEngine {
             t.account = bank ? "银行卡" : Lexicon.pkgLabel(raw.pkg);
         }
 
-        String text = raw.fullText();
+        String text = TransactionEvidence.transactionText(raw.fullText(), bank);
         t.category = CategoryGuesser.guess(pr.merchant, text, pr.direction);
-        if (pr.refund && "其他".equals(t.category)) {
+        if (pr.refund) {
             t.category = "退款";
         }
 
@@ -190,6 +193,13 @@ public final class IngestEngine {
         t.updatedAt = t.createdAt;
         t.dedupeKey = DedupeEngine.buildKey(t);
         return t;
+    }
+
+    public static int channel(String pkg) {
+        if ("com.tencent.mm".equals(pkg) || "com.tenpay.android".equals(pkg)) return Txn.WECHAT;
+        if ("com.eg.android.AlipayGphone".equals(pkg)) return Txn.ALIPAY;
+        if ("com.unionpay".equals(pkg)) return Txn.UNION;
+        return Txn.BANK;
     }
 
     private static String append(String base, String extra) {

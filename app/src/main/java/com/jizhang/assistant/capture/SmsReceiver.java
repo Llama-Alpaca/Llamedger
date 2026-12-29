@@ -50,6 +50,7 @@ public class SmsReceiver extends BroadcastReceiver {
         if (body.length() == 0) return;
         // 只处理银行短信，避免把私人短信也读进来
         if (!Lexicon.isBankSender(sender)) return;
+        if (!com.jizhang.assistant.core.parse.TransactionEvidence.detect(body.toString(), true).success) return;
 
         RawEvent e = new RawEvent();
         e.kind = RawEvent.KIND_SMS;

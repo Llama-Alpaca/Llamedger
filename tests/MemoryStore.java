@@ -81,6 +81,13 @@ public class MemoryStore implements TxnStore {
         return false;
     }
 
+    public List<Txn> correctedExpenses() {
+        List<Txn> result = new ArrayList<>();
+        for (Txn t : txns) if (t.categoryEdited && t.isOut() && t.isActive()
+                && !t.isTransfer && t.originalTxnId == 0 && t.merchant != null) result.add(t);
+        return result;
+    }
+
     public List<Txn> recentTxns(int limit) {
         List<Txn> out = new ArrayList<Txn>(txns);
         Collections.sort(out, new Comparator<Txn>() {

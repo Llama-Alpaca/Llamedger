@@ -17,6 +17,9 @@ public class App extends Application {
         super.onCreate();
         inst = this;
         store = new SqliteStore(this);
+        new Thread(new Runnable() {
+            public void run() { com.jizhang.assistant.capture.LlmKeyStore.migrate(store); }
+        }, "key-migration").start();
     }
 
     public static App get() {
